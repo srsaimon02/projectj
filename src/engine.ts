@@ -1,46 +1,82 @@
-// Import the list of facts and the FactKey type from our data files
 import { FACTS, type FactKey } from "./data/questions";
-// Import the Career type so TypeScript knows what a job looks like
-import type { Career } from "./data/careers";
+import { CAREERS, type Career } from "./data/careers";
 
-// Check one fact for one job: true if the fact is in the job's "yes" list
+// Each answer is "how likely is it that the fact is true", from 1 (Yes) to 0 (No)
+export const ANSWERS = [
+  { label: "Yes", value: 1 },
+  { label: "Probably", value: 0.75 },
+  { label: "Don't know", value: 0.5 },
+  { label: "Probably not", value: 0.25 },
+  { label: "No", value: 0 },
+] as const;
+
+// Every job keeps a probability instead of being deleted
+export type Candidate = { career: Career; p: number };
+
+// Even a flat-out wrong "Yes"/"No" only shrinks a job, it never wipes it out
+const MISTAKE_CHANCE = 0.05;
+// Guess once one job holds this much of the probability
+const CONFIDENT = 0.9;
+// Give up asking and guess after this many questions
+export const MAX_QUESTIONS = 20;
+
 export function hasFact(career: Career, fact: FactKey): boolean {
-  // includes() looks through the array and returns true if it finds the fact
   return career.yes.includes(fact);
 }
 
-// Pick the question that splits the remaining jobs most evenly.
-// Returns null when no question left can tell the jobs apart
-export function bestQuestion(careers: Career[], asked: FactKey[]): FactKey | null {
-  // Start with "no best question yet"
+export function startingCandidates(): Candidate[] {
+  return CAREERS.map((career) => ({ career, p: 1 / CAREERS.length }));
+}
+
+// Make the probabilities add up to 1 again
+function normalise(candidates: Candidate[]): Candidate[] {
+  const total = candidates.reduce((sum, c) => sum + c.p, 0);
+  if (total === 0) return candidates;
+  return candidates.map((c) => ({ ...c, p: c.p / total }));
+}
+
+// Bayes' rule: multiply each job's probability by how well it fits the answer
+export function applyAnswer(candidates: Candidate[], fact: FactKey, answer: number): Candidate[] {
+  const updated = candidates.map((c) => {
+    const fits = hasFact(c.career, fact) ? answer : 1 - answer;
+    const likelihood = MISTAKE_CHANCE + (1 - 2 * MISTAKE_CHANCE) * fits;
+    return { ...c, p: c.p * likelihood };
+  });
+  return normalise(updated);
+}
+
+// A wrong guess rules that job out for good
+export function rejectGuess(candidates: Candidate[], name: string): Candidate[] {
+  return normalise(candidates.map((c) => (c.career.name === name ? { ...c, p: 0 } : c)));
+}
+
+// Same "most even split" idea as before, but weighted by probability:
+// a likely job counts for more than one we've almost ruled out
+export function bestQuestion(candidates: Candidate[], asked: FactKey[]): FactKey | null {
   let best: FactKey | null = null;
-  // The best split we've seen so far; -1 means "nothing yet"
-  let bestScore = -1;
-  // Loop over every fact we know about
+  let bestScore = 0.01;
   for (const fact of FACTS) {
-    // Skip facts we already asked about in this game
     if (asked.includes(fact)) continue;
-    // filter() keeps only the jobs that would answer "yes"; .length counts them
-    const yes = careers.filter((career) => hasFact(career, fact)).length;
-    // Every other job would answer "no"
-    const no = careers.length - yes;
-    // The smaller side is how many jobs we're GUARANTEED to rule out;
-    // a 20/20 split scores 20, a 39/1 split scores only 1
-    const score = Math.min(yes, no);
-    // Keep this fact if it beats the best one so far
+    const yes = candidates
+      .filter((c) => hasFact(c.career, fact))
+      .reduce((sum, c) => sum + c.p, 0);
+    const score = Math.min(yes, 1 - yes);
     if (score > bestScore) {
-      // Remember the new best fact
       best = fact;
-      // And how good it was
       bestScore = score;
     }
   }
-  // A score of 0 means every job answers the same way, so the question is useless
-  return bestScore > 0 ? best : null;
+  return best;
 }
 
-// Keep only the jobs that match the player's answer
-export function filterCareers(careers: Career[], fact: FactKey, answerIsYes: boolean): Career[] {
-  // Keep a job when its fact matches the answer (yes === yes, or no === no)
-  return careers.filter((career) => hasFact(career, fact) === answerIsYes);
+export function topCandidate(candidates: Candidate[]): Candidate | null {
+  const alive = candidates.filter((c) => c.p > 0);
+  if (alive.length === 0) return null;
+  return alive.reduce((top, c) => (c.p > top.p ? c : top));
+}
+
+export function shouldGuess(candidates: Candidate[], asked: FactKey[]): boolean {
+  const top = topCandidate(candidates);
+  if (!top) return false;
+  return top.p >= CONFIDENT || asked.length >= MAX_QUESTIONS || !bestQuestion(candidates, asked);
 }

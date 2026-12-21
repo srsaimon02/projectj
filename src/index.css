@@ -46,8 +46,11 @@ h2 {
 
 .answers {
   display: grid;
+  gap: 10px;
+}
+
+.answers.guess {
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 button {

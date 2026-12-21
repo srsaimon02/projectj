@@ -1,42 +1,51 @@
 import { useState } from "react";
-import { CAREERS, type Career } from "./data/careers";
 import { QUESTIONS, type FactKey } from "./data/questions";
-import { bestQuestion, filterCareers } from "./engine";
+import {
+  ANSWERS,
+  applyAnswer,
+  bestQuestion,
+  rejectGuess,
+  shouldGuess,
+  startingCandidates,
+  topCandidate,
+  type Candidate,
+} from "./engine";
 
-type Phase = "start" | "asking" | "guessing" | "won" | "lost";
+type Phase = "start" | "playing" | "won" | "lost";
+
+const MAX_WRONG_GUESSES = 3;
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>("start");
-  const [candidates, setCandidates] = useState<Career[]>(CAREERS);
+  const [candidates, setCandidates] = useState<Candidate[]>(startingCandidates);
   const [asked, setAsked] = useState<FactKey[]>([]);
+  const [wrongGuesses, setWrongGuesses] = useState(0);
 
-  // Derived from state on every render, so it never needs its own useState
-  const question = phase === "asking" ? bestQuestion(candidates, asked) : null;
+  // Worked out on every render: either we're confident enough to guess, or we ask the best question
+  const guessing = phase === "playing" && shouldGuess(candidates, asked);
+  const guess = guessing ? topCandidate(candidates) : null;
+  const question = phase === "playing" && !guessing ? bestQuestion(candidates, asked) : null;
 
   function startGame() {
-    setCandidates(CAREERS);
+    setCandidates(startingCandidates());
     setAsked([]);
-    setPhase("asking");
+    setWrongGuesses(0);
+    setPhase("playing");
   }
 
-  function answer(isYes: boolean) {
+  function answer(value: number) {
     if (!question) return;
-    const remaining = filterCareers(candidates, question, isYes);
-    const nowAsked = [...asked, question];
-    setCandidates(remaining);
-    setAsked(nowAsked);
-
-    if (remaining.length === 0) setPhase("lost");
-    else if (remaining.length === 1 || !bestQuestion(remaining, nowAsked)) setPhase("guessing");
+    setCandidates(applyAnswer(candidates, question, value));
+    setAsked([...asked, question]);
   }
 
   function confirmGuess(isRight: boolean) {
+    if (!guess) return;
     if (isRight) return setPhase("won");
-    // Wrong guess: drop that job and keep going with whatever is left
-    const remaining = candidates.slice(1);
+    const remaining = rejectGuess(candidates, guess.career.name);
     setCandidates(remaining);
-    if (remaining.length === 0) setPhase("lost");
-    else if (remaining.length > 1 && bestQuestion(remaining, asked)) setPhase("asking");
+    setWrongGuesses(wrongGuesses + 1);
+    if (wrongGuesses + 1 >= MAX_WRONG_GUESSES || !topCandidate(remaining)) setPhase("lost");
   }
 
   return (
@@ -49,22 +58,27 @@ export default function App() {
         </>
       )}
 
-      {phase === "asking" && question && (
+      {question && (
         <>
           <p className="count">Question {asked.length + 1}</p>
           <h2>{QUESTIONS[question]}</h2>
           <div className="answers">
-            <button onClick={() => answer(true)}>Yes</button>
-            <button onClick={() => answer(false)}>No</button>
+            {ANSWERS.map((a) => (
+              <button key={a.label} onClick={() => answer(a.value)}>
+                {a.label}
+              </button>
+            ))}
           </div>
         </>
       )}
 
-      {phase === "guessing" && (
+      {guess && (
         <>
-          <p className="count">After {asked.length} questions…</p>
-          <h2>Are you a {candidates[0].name}?</h2>
-          <div className="answers">
+          <p className="count">
+            After {asked.length} questions · {Math.round(guess.p * 100)}% sure
+          </p>
+          <h2>Are you a {guess.career.name}?</h2>
+          <div className="answers guess">
             <button onClick={() => confirmGuess(true)}>Yes!</button>
             <button onClick={() => confirmGuess(false)}>No</button>
           </div>
