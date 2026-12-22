@@ -14,7 +14,7 @@ import {
 type Phase = "start" | "playing" | "won" | "lost";
 type Snapshot = { candidates: Candidate[]; asked: number[]; wrongGuesses: number };
 
-const MAX_WRONG_GUESSES = 3;
+const MAX_WRONG_GUESSES = 5;
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>("start");

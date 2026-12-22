@@ -13,8 +13,8 @@ export type Candidate = { job: Job; p: number };
 // A small chance that any answer is just a mistake, so nothing is ever ruled out for good
 const MISTAKE_CHANCE = 0.05;
 const CONFIDENT = 0.5;
-// First guess by question 20, then 5 more questions after each wrong guess
-const FIRST_GUESS_BY = 20;
+// First guess by question 25, then 5 more questions after each wrong guess
+const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
 
 function normalise(candidates: Candidate[]): Candidate[] {
