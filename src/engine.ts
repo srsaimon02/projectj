@@ -1,7 +1,5 @@
-import { FACTS, type FactKey } from "./data/questions";
-import { CAREERS, type Career } from "./data/careers";
+import { JOBS, type Job } from "./data/jobs";
 
-// Each answer is "how likely is it that the fact is true", from 1 (Yes) to 0 (No)
 export const ANSWERS = [
   { label: "Yes", value: 1 },
   { label: "Probably", value: 0.75 },
@@ -10,73 +8,89 @@ export const ANSWERS = [
   { label: "No", value: 0 },
 ] as const;
 
-// Every job keeps a probability instead of being deleted
-export type Candidate = { career: Career; p: number };
+export type Candidate = { job: Job; p: number };
 
-// Even a flat-out wrong "Yes"/"No" only shrinks a job, it never wipes it out
+// A small chance that any answer is just a mistake, so nothing is ever ruled out for good
 const MISTAKE_CHANCE = 0.05;
-// Guess once one job holds this much of the probability
-const CONFIDENT = 0.9;
-// Give up asking and guess after this many questions
-export const MAX_QUESTIONS = 20;
+const CONFIDENT = 0.5;
+// First guess by question 20, then 5 more questions after each wrong guess
+const FIRST_GUESS_BY = 20;
+const EXTRA_QUESTIONS = 5;
 
-export function hasFact(career: Career, fact: FactKey): boolean {
-  return career.yes.includes(fact);
-}
-
-export function startingCandidates(): Candidate[] {
-  return CAREERS.map((career) => ({ career, p: 1 / CAREERS.length }));
-}
-
-// Make the probabilities add up to 1 again
 function normalise(candidates: Candidate[]): Candidate[] {
   const total = candidates.reduce((sum, c) => sum + c.p, 0);
   if (total === 0) return candidates;
   return candidates.map((c) => ({ ...c, p: c.p / total }));
 }
 
-// Bayes' rule: multiply each job's probability by how well it fits the answer
-export function applyAnswer(candidates: Candidate[], fact: FactKey, answer: number): Candidate[] {
-  const updated = candidates.map((c) => {
-    const fits = hasFact(c.career, fact) ? answer : 1 - answer;
-    const likelihood = MISTAKE_CHANCE + (1 - 2 * MISTAKE_CHANCE) * fits;
-    return { ...c, p: c.p * likelihood };
-  });
-  return normalise(updated);
+// Everyday jobs start with a higher chance than obscure ones
+export function startingCandidates(): Candidate[] {
+  return normalise(JOBS.map((job) => ({ job, p: job.weight })));
 }
 
-// A wrong guess rules that job out for good
+// How likely is this answer from someone in this job?
+function likelihood(job: Job, q: number, answer: number): number {
+  const yes = job.p[q];
+  const fits = answer * yes + (1 - answer) * (1 - yes);
+  return MISTAKE_CHANCE + (1 - 2 * MISTAKE_CHANCE) * fits;
+}
+
+// Bayes' rule: new chance = old chance x how well the job explains the answer
+export function applyAnswer(candidates: Candidate[], q: number, answer: number): Candidate[] {
+  return normalise(candidates.map((c) => ({ ...c, p: c.p * likelihood(c.job, q, answer) })));
+}
+
 export function rejectGuess(candidates: Candidate[], name: string): Candidate[] {
-  return normalise(candidates.map((c) => (c.career.name === name ? { ...c, p: 0 } : c)));
+  return normalise(candidates.map((c) => (c.job.name === name ? { ...c, p: 0 } : c)));
 }
 
-// Same "most even split" idea as before, but weighted by probability:
-// a likely job counts for more than one we've almost ruled out
-export function bestQuestion(candidates: Candidate[], asked: FactKey[]): FactKey | null {
-  let best: FactKey | null = null;
-  let bestScore = 0.01;
-  for (const fact of FACTS) {
-    if (asked.includes(fact)) continue;
-    const yes = candidates
-      .filter((c) => hasFact(c.career, fact))
-      .reduce((sum, c) => sum + c.p, 0);
-    const score = Math.min(yes, 1 - yes);
-    if (score > bestScore) {
-      best = fact;
-      bestScore = score;
+// Information gain: pick the question whose answer should leave us least unsure.
+// "Unsure" is entropy: 0 = certain, higher = the chances are more spread out.
+export function bestQuestion(candidates: Candidate[], asked: number[]): number | null {
+  const alive = candidates.filter((c) => c.p > 1e-5);
+  if (alive.length === 0) return null;
+  const before = -alive.reduce((sum, c) => sum + c.p * Math.log2(c.p), 0);
+
+  let best: number | null = null;
+  let bestGain = 0.01;
+  for (let q = 0; q < alive[0].job.p.length; q++) {
+    if (asked.includes(q)) continue;
+    let yesTotal = 0;
+    let noTotal = 0;
+    let yesSum = 0;
+    let noSum = 0;
+    for (const c of alive) {
+      const yes = c.p * likelihood(c.job, q, 1);
+      const no = c.p - yes;
+      yesTotal += yes;
+      noTotal += no;
+      yesSum += yes * Math.log2(yes);
+      noSum += no * Math.log2(no);
+    }
+    // Entropy after each answer, weighted by how likely that answer is
+    const after = yesTotal * Math.log2(yesTotal) - yesSum + noTotal * Math.log2(noTotal) - noSum;
+    const gain = before - after;
+    if (gain > bestGain) {
+      best = q;
+      bestGain = gain;
     }
   }
   return best;
 }
 
 export function topCandidate(candidates: Candidate[]): Candidate | null {
-  const alive = candidates.filter((c) => c.p > 0);
-  if (alive.length === 0) return null;
-  return alive.reduce((top, c) => (c.p > top.p ? c : top));
+  const top = candidates.reduce((best, c) => (c.p > best.p ? c : best));
+  return top.p > 0 ? top : null;
 }
 
-export function shouldGuess(candidates: Candidate[], asked: FactKey[]): boolean {
+export type Move = { type: "ask"; question: number } | { type: "guess"; guess: Candidate } | { type: "giveUp" };
+
+// Decide what to do next: make a guess if we're sure enough or out of questions, otherwise ask
+export function nextMove(candidates: Candidate[], asked: number[], wrongGuesses: number): Move {
   const top = topCandidate(candidates);
-  if (!top) return false;
-  return top.p >= CONFIDENT || asked.length >= MAX_QUESTIONS || !bestQuestion(candidates, asked);
+  if (!top) return { type: "giveUp" };
+  const outOfQuestions = asked.length >= FIRST_GUESS_BY + EXTRA_QUESTIONS * wrongGuesses;
+  if (top.p >= CONFIDENT || outOfQuestions) return { type: "guess", guess: top };
+  const question = bestQuestion(candidates, asked);
+  return question === null ? { type: "guess", guess: top } : { type: "ask", question };
 }

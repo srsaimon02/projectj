@@ -1,33 +1,42 @@
-import { useState } from "react";
-import { QUESTIONS, type FactKey } from "./data/questions";
+import { useMemo, useState } from "react";
+import { QUESTIONS } from "./data/jobs";
+import Frog, { type Mood } from "./Frog";
 import {
   ANSWERS,
   applyAnswer,
-  bestQuestion,
+  nextMove,
   rejectGuess,
-  shouldGuess,
   startingCandidates,
   topCandidate,
   type Candidate,
 } from "./engine";
 
 type Phase = "start" | "playing" | "won" | "lost";
-type Snapshot = { candidates: Candidate[]; asked: FactKey[]; wrongGuesses: number };
+type Snapshot = { candidates: Candidate[]; asked: number[]; wrongGuesses: number };
 
 const MAX_WRONG_GUESSES = 3;
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>("start");
   const [candidates, setCandidates] = useState<Candidate[]>(startingCandidates);
-  const [asked, setAsked] = useState<FactKey[]>([]);
+  const [asked, setAsked] = useState<number[]>([]);
   const [wrongGuesses, setWrongGuesses] = useState(0);
   // Every move saves the state it came from, so Back can step to it
   const [history, setHistory] = useState<Snapshot[]>([]);
 
-  const guessing = phase === "playing" && shouldGuess(candidates, asked);
-  const guess = guessing ? topCandidate(candidates) : null;
-  const question = phase === "playing" && !guessing ? bestQuestion(candidates, asked) : null;
-  const confidence = Math.round((topCandidate(candidates)?.p ?? 0) * 100);
+  // Checking every question against 2,400 jobs is the slow part, so only redo it after a move
+  const move = useMemo(() => nextMove(candidates, asked, wrongGuesses), [candidates, asked, wrongGuesses]);
+  const guess = phase === "playing" && move.type === "guess" ? move.guess : null;
+  const question = phase === "playing" && move.type === "ask" ? move.question : null;
+  const top = topCandidate(candidates);
+  const topJob = top?.job;
+  const confidence = Math.round((top?.p ?? 0) * 100);
+
+  let mood: Mood = "idle";
+  if (phase === "won") mood = "celebrating";
+  else if (phase === "lost") mood = "defeated";
+  else if (guess) mood = "confident";
+  else if (phase === "playing") mood = confidence < 30 ? "curious" : "thinking";
 
   function save() {
     setHistory([...history, { candidates, asked, wrongGuesses }]);
@@ -42,7 +51,7 @@ export default function App() {
   }
 
   function answer(value: number) {
-    if (!question) return;
+    if (question === null) return;
     save();
     setCandidates(applyAnswer(candidates, question, value));
     setAsked([...asked, question]);
@@ -52,7 +61,7 @@ export default function App() {
     if (!guess) return;
     if (isRight) return setPhase("won");
     save();
-    const remaining = rejectGuess(candidates, guess.career.name);
+    const remaining = rejectGuess(candidates, guess.job.name);
     setCandidates(remaining);
     setWrongGuesses(wrongGuesses + 1);
     if (wrongGuesses + 1 >= MAX_WRONG_GUESSES || !topCandidate(remaining)) setPhase("lost");
@@ -71,6 +80,9 @@ export default function App() {
   return (
     <div className="page">
       <main className="card">
+        <div className="mascot" key={mood}>
+          <Frog mood={mood} size={128} />
+        </div>
         {phase === "start" && (
           <div className="screen" key="start">
             <h1>projectj</h1>
@@ -91,9 +103,9 @@ export default function App() {
           </div>
         )}
 
-        {question && (
+        {question !== null && (
           <div className="screen" key={question}>
-            <h2>{QUESTIONS[question]}</h2>
+            <h2>{QUESTIONS[question].text}</h2>
             <div className="answers">
               {ANSWERS.map((a) => (
                 <button
@@ -109,9 +121,10 @@ export default function App() {
         )}
 
         {guess && (
-          <div className="screen" key={`guess-${guess.career.name}`}>
+          <div className="screen" key={`guess-${guess.job.name}`}>
             <p className="eyebrow">I think you're a…</p>
-            <h2 className="guess-name">{guess.career.name}</h2>
+            <h2 className="guess-name">{guess.job.name}</h2>
+            {guess.job.alt.length > 0 && <p className="alt">Also called: {guess.job.alt.join(", ")}</p>}
             <div className="answers answers-row">
               <button className="btn btn-primary" onClick={() => confirmGuess(true)}>That's me!</button>
               <button className="btn btn-soft" onClick={() => confirmGuess(false)}>Nope</button>
@@ -122,7 +135,7 @@ export default function App() {
         {phase === "won" && (
           <div className="screen" key="won">
             <p className="eyebrow">Got it in {asked.length} questions</p>
-            <h2 className="guess-name">{topCandidate(candidates)?.career.name} 🎉</h2>
+            <h2 className="guess-name">{topJob?.name} 🎉</h2>
             <button className="btn btn-primary btn-wide" onClick={startGame}>Play again</button>
           </div>
         )}
@@ -139,6 +152,10 @@ export default function App() {
           <button className="back" onClick={goBack}>← Back</button>
         )}
       </main>
+
+      <footer className="credit">
+        Job data from <a href="https://www.onetcenter.org/" target="_blank" rel="noreferrer">O*NET 31.1</a>, U.S. Department of Labor (CC BY 4.0). This game uses the <a href="https://esco.ec.europa.eu/" target="_blank" rel="noreferrer">ESCO</a> classification of the European Commission.
+      </footer>
     </div>
   );
 }
