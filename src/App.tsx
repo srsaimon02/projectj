@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Bubble, { JobName } from "./Bubble";
 import { QUESTIONS, type Job } from "./data/jobs";
 import Frog, { type Mood } from "./Frog";
+import HomeButton from "./HomeButton";
 import MissedJob from "./MissedJob";
 import { outfitFor } from "./outfitFor";
 import { Confetti, HatPads, Lake, Sky } from "./Scene";
@@ -115,10 +116,17 @@ export default function App() {
     setPhase("learned");
   }
 
-  function goBack() {
+  // startGame() clears everything else
+  function goHome() {
     playSound("back");
+    setFinalJob(null);
+    setPhase("start");
+  }
+
+  function goBack() {
     const last = history.at(-1);
-    if (!last) return setPhase("start");
+    if (!last) return goHome();
+    playSound("back");
     setCandidates(last.candidates);
     setAnswers(last.answers);
     setWrongGuesses(last.wrongGuesses);
@@ -126,7 +134,12 @@ export default function App() {
     setPhase("playing");
   }
 
-  const Title = phase === "start" ? "h1" : "p";
+  const logo = (
+    <>
+      {WORDS.name}
+      <span>{WORDS.nameEnd}</span>
+    </>
+  );
 
   return (
     <div className={`game is-${phase}`}>
@@ -134,10 +147,11 @@ export default function App() {
       {mood === "celebrating" && <Confetti />}
 
       <main className="stage">
-        <Title className={phase === "start" ? "logo" : "logo logo-small"}>
-          {WORDS.name}
-          <span>{WORDS.nameEnd}</span>
-        </Title>
+        {phase === "start" ? (
+          <h1 className="logo">{logo}</h1>
+        ) : (
+          <button className="logo logo-small" onClick={goHome} title="Home">{logo}</button>
+        )}
         <SoundButton />
 
         <div className="perch">
@@ -196,11 +210,14 @@ export default function App() {
                 <JobName name={finalJob.name} />
                 <p className="note">{WORDS.won.outro}</p>
               </Bubble>
-              <PlayButton label={WORDS.won.again} onClick={startGame} />
+              <div className="end-buttons">
+                <PlayButton label={WORDS.won.again} onClick={startGame} />
+                <HomeButton onClick={goHome} />
+              </div>
             </>
           )}
 
-          {(phase === "lost" || phase === "learned") && <MissedJob onSave={saveMissedJob} onPlayAgain={startGame} />}
+          {(phase === "lost" || phase === "learned") && <MissedJob onSave={saveMissedJob} onPlayAgain={startGame} onHome={goHome} />}
 
           {(phase === "playing" || phase === "lost") && (
             <button className="back" onClick={goBack}>

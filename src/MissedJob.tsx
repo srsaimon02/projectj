@@ -1,14 +1,16 @@
 import { useState } from "react";
 import Bubble, { JobName } from "./Bubble";
+import HomeButton from "./HomeButton";
 import { cleanJobName, findJob, searchJobs } from "./jobSearch";
 import { WORDS } from "./words";
 
 type Props = {
   onSave: (name: string) => void;
   onPlayAgain: () => void;
+  onHome: () => void;
 };
 
-export default function MissedJob({ onSave, onPlayAgain }: Props) {
+export default function MissedJob({ onSave, onPlayAgain, onHome }: Props) {
   const [text, setText] = useState("");
   const [saved, setSaved] = useState<{ name: string; isNew: boolean } | null>(null);
 
@@ -30,7 +32,10 @@ export default function MissedJob({ onSave, onPlayAgain }: Props) {
           <JobName name={saved.name} />
           <p className="note">{words.outro}</p>
         </Bubble>
-        <button className="btn btn-main btn-play" onClick={onPlayAgain}>{WORDS.won.again}</button>
+        <div className="end-buttons">
+          <button className="btn btn-main btn-play" onClick={onPlayAgain}>{WORDS.won.again}</button>
+          <HomeButton onClick={onHome} />
+        </div>
       </>
     );
   }
@@ -75,7 +80,10 @@ export default function MissedJob({ onSave, onPlayAgain }: Props) {
           <button type="submit" className="btn btn-main">{WORDS.lost.add(name)}</button>
         )}
       </form>
-      <button className="btn" onClick={onPlayAgain}>{WORDS.lost.skip}</button>
+      <div className="end-buttons">
+        <button className="btn" onClick={onPlayAgain}>{WORDS.lost.skip}</button>
+        <HomeButton onClick={onHome} />
+      </div>
     </>
   );
 }

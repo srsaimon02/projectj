@@ -299,6 +299,14 @@ ul {
 .logo-small {
   left: 1.1rem;
   top: 1.1rem;
+  right: auto;
+  z-index: 1;
+  /* Easier to tap, without moving the words */
+  padding: max(0.8rem, 12px);
+  margin: calc(-1 * max(0.8rem, 12px));
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
   font-size: 1.4rem;
   text-align: left;
   -webkit-text-stroke: 0;
@@ -368,7 +376,7 @@ h2 {
     position: absolute;
     left: 2.75rem;
     top: 2.25rem;
-    padding: 0;
+    padding: max(0.8rem, 12px);
     font-size: 1.9rem;
   }
 
@@ -545,6 +553,23 @@ button {
   height: 1em;
 }
 
+.end-buttons {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.62rem;
+}
+
+.btn-home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-home svg {
+  width: 1.35em;
+}
+
 .answers,
 .right-or-wrong {
   display: grid;
@@ -653,6 +678,7 @@ button {
 
 .btn:focus-visible,
 .back:focus-visible,
+.logo-small:focus-visible,
 .sound:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
@@ -667,6 +693,12 @@ button {
   .btn:hover,
   .sound:hover {
     filter: brightness(1.12);
+  }
+
+  .logo-small:hover {
+    filter: brightness(1.12);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .back:hover {
