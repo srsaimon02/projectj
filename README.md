@@ -2,8 +2,6 @@
 
 A browser game that guesses your job. Answer a few questions and a frog in a tie works out what you do.
 
-**Play it: https://srsaimon02.github.io/projectj/**
-
 - Knows 2,420 jobs and 158 questions
 - Works with touch, mouse or keyboard, on phones and computers
 - No AI, no ads, no tracking and no account
@@ -27,7 +25,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` makes the finished site in `dist/`. Pushing to `main` puts it online.
+`npm run build` makes the finished site in `dist/`.
 
 ## Where things are
 
