@@ -4,7 +4,7 @@
 TOPICS = [
     ("isManager", "Are you a manager, supervisor or director?", r"NAME:manager|supervisor|director|\bhead\b|\bchief|foreman|coordinator|captain|governor|minister\b(?! of rel)|mayor"),
     ("isEngineer", "Would you call yourself an engineer?", r"NAME:engineer(?!ing)"),
-    ("isTechnician", "Would you call yourself a technician?", r"NAME:technician"),
+    ("isTechnician", "Is \"technician\" in your job title?", r"NAME:technician"),
     ("isAssistant", "Are you an assistant to someone more senior?", r"NAME:assistant|\baide\b|helper|labourer|co-pilot"),
     ("runsMachine", "Do you run one particular machine all day?", r"NAME:operator|\btender\b|machinist|tufter|setter$"),
     ("inShop", "Do you work in a shop?", r"\bshops?\b|specialised seller|retail|merchandis"),
@@ -38,7 +38,7 @@ TOPICS = [
     ("pipes", "Do you work with pipes, water or heating?", r"\bpipe|plumb|\bsewe|\bwater (supply|treat|system|network)|drain|\bheating\b|ventilation|\bboilers?\b"),
     ("software", "Do you write code or build software?", r"software|computer program|web (develop|site)|\bdebug"),
     ("itSystems", "Do you look after computers, networks or data?", r"\bict\b|database|computer network|\bcyber|\bdata (cent|sci|anal|eng|min|ware)|\bcloud\b|computer system"),
-    ("games", "Does your job involve games, toys or gambling?", r"\bgam(es|ing)\b|\btoys?\b|gambl|casino|\bbett?ing\b|lottery"),
+    ("games", "Does your job involve games or toys?", r"\bgam(es|ing)\b|\btoys?\b|gambl|casino|\bbett?ing\b|lottery"),
     ("drawing", "Do you design or draw things?", r"\bdesigner|\bdrawings?\b|sketch|illustrat|drafter|graphic|\bdesigns\b|design (of|and|product|tech|blue|plan|concept)"),
     ("music", "Do you work with music or sound?", r"\bmusic|\bsing(er|ing|s)\b|\bsongs?\b|\bchoir|orchestra|disc jockey|\bsound\b|\baudio"),
     ("filmTv", "Do you work in film, TV, radio or online video?", r"\bfilms?\b|\bmovie|motion picture|television|broadcast|\bradio\b|\bvideos?\b|animat(ion|or)|vlog"),
@@ -112,6 +112,70 @@ FAMILIES = [
 # Official job names to leave out of the game
 REMOVE = {"escort"}
 
+# Gamelake doesn't allow gambling, or pigs, so jobs named like this are left out...
+NOT_ALLOWED = r"gambl|casino|betting|lottery|bingo|bookmak|\bodds\b|gaming (dealer|inspector)"
+# ...and nicknames like this are hidden
+HIDDEN_NICKNAMES = NOT_ALLOWED + r"|\bpigs?\b|\bpork\b"
+
+# Jobs outside EVERYDAY and WELL_KNOWN are folded into these, by the first three digits of their ISCO code.
+# The names after the codes show under "Also called".
+BROAD_JOBS = {
+    "Business or finance manager": ("121", "Finance manager|Budget manager|Policy manager"),
+    "Factory or operations manager": ("132", "Production manager|Warehouse manager|Construction manager"),
+    "IT manager": ("133", "Chief technology officer|Chief information officer|ICT project manager"),
+    "Care or public services manager": ("134", "Care home manager|Library manager|Health service manager"),
+    "Hotel or restaurant manager": ("141", "Hotel manager|Restaurant manager|Rooms division manager"),
+    "Leisure or venue manager": ("143", "Leisure centre manager|Travel agency manager|Contact centre manager"),
+    "Environmental scientist": ("213", "Ecologist|Water quality analyst|Conservation scientist"),
+    "Engineer": ("214", "Petroleum engineer|Materials engineer|Production engineer"),
+    "Electronics engineer": ("215", "Telecommunications engineer|Sensor engineer|Medical device engineer"),
+    "Health and safety officer": ("226", "Ergonomist|Food safety specialist|Radiation protection officer"),
+    "College or vocational teacher": ("232", "Vocational teacher|Police trainer|Maritime instructor"),
+    "Trainer or education adviser": ("235", "ICT trainer|Language school teacher|Education inspector"),
+    "Financial analyst": ("241", "Securities analyst|Insurance rating analyst|Middle office analyst"),
+    "Business consultant": ("242", "Business coach|Corporate trainer|Lean manager"),
+    "Sales rep": ("243", "Technical sales representative|Medical sales representative|ICT account manager"),
+    "IT administrator": ("252", "System administrator|Network administrator|System configurator"),
+    "Engineering technician": ("311", "Electrical technician|Quality technician|Drafter"),
+    "Site or factory supervisor": ("312", "Site supervisor|Production supervisor|Assembly supervisor"),
+    "Power or water plant operator": ("313", "Power plant operator|Wastewater technician|Refinery operator"),
+    "Lab technician": ("314", "Scientific laboratory technician|Biotechnical technician|Agricultural technician"),
+    "Ship's engineer": ("315", "Marine chief engineer|Ship duty engineer|Fisheries engineer"),
+    "Pharmacy or lab assistant": ("321", "Pharmacy assistant|Medical laboratory assistant|Radiation therapist"),
+    "Healthcare assistant": ("322 323 325 532", "Hospital porter|Home care aide|Physiotherapy assistant"),
+    "Insurance or loans officer": ("331", "Loan officer|Claims handler|Property appraiser"),
+    "Buyer": ("332", "Purchaser|Purchase planner|Timber trader"),
+    "Import export agent": ("333", "Shipping agent|Forwarding manager|Customs agent"),
+    "Office manager": ("334", "Medical practice manager|Legal administrative assistant|Contact centre supervisor"),
+    "Civil servant": ("335", "Passport officer|Licensing officer|Pensions administrator"),
+    "IT technician": ("351 352", "Network technician|Data centre operator|Webmaster"),
+    "Payroll or accounts clerk": ("431", "Payroll clerk|Tax clerk|Insurance clerk"),
+    "Debt collector": ("421", "Pawnbroker|Insurance collector"),
+    "Transport or stock planner": ("432", "Taxi controller|Bus route supervisor|Stock clerk"),
+    "Housekeeper or caretaker": ("515", "Building caretaker|Butler|Housekeeping supervisor"),
+    "Fast food or petrol station worker": ("524", "Food service worker|Petrol station attendant|Rental agent"),
+    "Farm worker": ("611 612 921", "Fruit picker|Vineyard worker|Animal breeder"),
+    "Fish farm worker": ("622", "Aquaculture technician|Deep-sea fishery worker|Hatchery worker"),
+    "Metalworker": ("721 722", "Riveter|Tool grinder|Drilling machine operator"),
+    "Industrial mechanic": ("723", "Crane technician|Machinery mechanic|Construction equipment technician"),
+    "Craft maker": ("731", "Woodcarver|Metal engraver|Brush maker"),
+    "Printer": ("732", "Screen printer|Digital printer|Typesetter"),
+    "Telecoms or electronics technician": ("741 742", "Fibre optic installer|Security alarm technician|Electronics repairer"),
+    "Food maker": ("751", "Coffee roaster|Dairy products maker|Cheese maker"),
+    "Woodworker": ("752", "Woodturner|Pallet maker|Wood sander"),
+    "Clothes maker": ("753", "Sewing machinist|Clothing cutter|Tanner"),
+    "Quality inspector": ("754", "Product inspector|Textile inspector|Assembly inspector"),
+    "Miner or driller": ("811", "Miner|Tunnel boring machine operator|Quarry worker"),
+    "Machine operator": ("812 813 814 815 816 817 818", "Packaging machine operator|Paper machine operator|Sewing machine operator"),
+    "Factory worker": ("821 932", "Assembler|Hand packer|Production line worker"),
+    "Railway worker": ("831", "Train dispatcher|Signaller|Shunter"),
+    "Crane or digger operator": ("834", "Tower crane operator|Excavator operator|Bulldozer operator"),
+    "Laundry worker": ("912", "Clothes presser|Linen room attendant"),
+    "Road worker": ("931", "Road marker|Rail layer|Labourer"),
+    "Shelf stacker": ("933", "Shelf filler|Stock assistant"),
+    "Porter or attendant": ("962", "Hotel porter|Usher|Cloakroom attendant"),
+}
+
 # Friendlier names for official ones
 RENAME = {
     "nurse responsible for general care": "nurse",
@@ -128,7 +192,6 @@ RENAME = {
     "aesthetician": "beautician",
     "body artist": "tattoo artist",
     "disc jockey": "DJ",
-    "gaming dealer": "croupier",
     "circus artist": "circus performer",
     "variety artist": "magician or variety performer",
     "minister of religion": "priest, imam or minister",
@@ -142,6 +205,7 @@ RENAME = {
     "vehicle technician": "car mechanic",
     "tourist guide": "tour guide",
     "house builder": "builder",
+    "building construction worker": "construction worker",
     "bank teller": "bank cashier",
     "swimming facility attendant": "lifeguard or pool attendant",
     "digital games developer": "game developer",
@@ -182,14 +246,14 @@ WELL_KNOWN = """
 3D animator|ICT network engineer|ICT security administrator|actuarial consultant|acupuncturist|advertising copywriter
 aerospace engineer|air force pilot|air traffic controller|ambassador|animal groomer|animal shelter worker|animator
 anthropologist|archaeologist|archivist|art director|astrologer|astronaut|astronomer|auctioneer|audiologist|bee breeder
-bicycle mechanic|biologist|biomedical engineer|blacksmith|bodyguard|book editor|bookmaker|botanist|cabin crew manager
+bicycle mechanic|biologist|biomedical engineer|blacksmith|bodyguard|book editor|botanist|cabin crew manager
 carpet fitter|chaplain|chemical engineer|chemist|chimney sweep|chiropractor|chocolatier|choreographer|circus artist
 coastguard watch officer|composer|confectioner|conservator|court reporter|criminologist|crossing guard|customs officer
 dance teacher|data analyst|database administrator|dental hygienist|dental technician|diagnostic radiographer|dietitian
 digital games designer|digital games tester|diplomat|disc jockey|dog trainer|door supervisor|door to door seller
 driving instructor|economist|editor-in-chief|embalmer|ethical hacker|event manager|exhibition curator|farrier|fashion model
 financial planner|financial trader|fisheries deckhand|football coach|forest ranger|fortune teller|fundraising manager
-funeral services director|furniture restorer|gaming dealer|geologist|glass-blower|goldsmith|government minister|groom
+funeral services director|furniture restorer|geologist|glass-blower|goldsmith|government minister|groom
 guitar maker|helicopter pilot|historian|horse trainer|ice-skating coach|illustrator|industrial designer|insurance broker
 intelligence officer|jeweller|jewellery designer|kitchen unit installer|land surveyor|landscape architect|legal assistant
 lift technician|make-up artist|marine biologist|market vendor|mathematician|mayor|medium|member of parliament|meteorologist
@@ -204,6 +268,10 @@ ski instructor|sommelier|special educational needs teacher|speech and language t
 sports official|stage director|stand-up comedian|stock broker|stock trader|stonemason|store detective|street food vendor
 street performer|street sweeper|stunt performer|swimming facility attendant|tax advisor|tile fitter|toxicologist
 train conductor|tram driver|tree surgeon|upholsterer|urban planner|user interface designer|variety artist|vehicle cleaner
+proofreader|library assistant|hotel concierge|emergency medical dispatcher|data entry clerk|business analyst|cloud engineer
+phlebotomist|life coach|interpreter|tennis coach|taxidermist|toymaker|shepherd|stage manager|head chef|bank manager
+youth worker|career guidance advisor|special forces officer|environmental engineer|biochemist|mortgage broker|tax inspector
+flight instructor|marine engineer|podiatrist|artificial intelligence engineer|construction scaffolder|forklift operator|bicycle courier
 veterinary nurse|watch and clock repairer|weather forecaster|wedding planner|window cleaner|zookeeper
 """
 

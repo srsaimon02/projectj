@@ -30,6 +30,18 @@ const RULES: Rule[] = [
   { outfit: "police", title: /\b(police|detective|security guard)\b/i },
   { outfit: "programmer", title: /\b(software|programmer|web developer)\b/i },
 
+  // Broad jobs that cover several fields
+  { outfit: "medic", title: /^healthcare assistant$/i },
+  { outfit: "builder", title: /^(construction worker|site or factory supervisor|shelf stacker)$/i },
+  { outfit: "mechanic", title: /^engineering technician$/i },
+  { outfit: "scientist", title: /^quality inspector$/i },
+  { outfit: "teacher", title: /^trainer or education adviser$/i },
+  { outfit: "chef", title: /^food maker$/i },
+  { outfit: "stylist", title: /^clothes maker$/i },
+  { outfit: "artist", title: /^printer$/i },
+  { outfit: "shopkeeper", title: /^fast food or petrol/i },
+  { outfit: "cleaner", title: /^(housekeeper or caretaker|laundry worker)$/i },
+
   // Everyone else goes by the field they work in
   { outfit: "medic", yesTo: "catHealth" },
   { outfit: "police", yesTo: "catProtective" },

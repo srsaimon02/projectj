@@ -46,9 +46,9 @@ export default function App() {
     loadSavedJobs().then(setSavedJobs).catch(() => {});
   }, []);
 
-  // Checking every question against 2,400 jobs is the slow part, so only redo it after a move
+  // Checking every question against every job is the slow part, so only redo it after a move
   const move = useMemo(
-    () => nextMove(candidates, answers.map((a) => a.question), wrongGuesses),
+    () => nextMove(candidates, answers, wrongGuesses),
     [candidates, answers, wrongGuesses],
   );
   const guess = phase === "playing" && move.type === "guess" ? move.guess.job : null;

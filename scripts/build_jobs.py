@@ -12,7 +12,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from esco_rules import BEST_MATCH, FAMILIES, POPULARITY, REMOVE, RENAME, TOPICS
+from esco_rules import BEST_MATCH, BROAD_JOBS, FAMILIES, HIDDEN_NICKNAMES, NOT_ALLOWED, POPULARITY, REMOVE, RENAME, TOPICS, split_names
 
 DB = Path(sys.argv[1])
 ESCO = Path(sys.argv[2])
@@ -254,7 +254,7 @@ for u, o in occupations.items():
 # --- Fold together jobs a player couldn't tell apart ---
 buckets = defaultdict(list)
 for uri, o in occupations.items():
-    if o["name"] in REMOVE:
+    if o["name"] in REMOVE or re.search(NOT_ALLOWED, o["name"], re.I):
         continue
     family = next((label for pattern, label in FAMILIES if re.search(pattern, o["name"], re.I)), None)
     buckets[family or uri].append(uri)
@@ -278,15 +278,48 @@ def tidy(name):
     return name[0].upper() + name[1:]
 
 
+def nicknames(names, job):
+    unique = dict.fromkeys(n for n in map(tidy, names) if n.lower() != job.lower() and not re.search(HIDDEN_NICKNAMES, n, re.I))
+    return list(unique)[:3]
+
+
+def pack(row):
+    return "".join(chr(35 + round(clamp(v) * 50)) for v in row)
+
+
 jobs = []
+obscure = []
+known_codes = set()
 for key, uris in buckets.items():
     names = [occupations[u]["name"] for u in uris]
     name = tidy(names[0]) if key in occupations else key
     others = names[1:] + ([names[0]] if tidy(names[0]) != name or names[0] in RENAME else []) + occupations[uris[0]]["alt"]
-    alt = list(dict.fromkeys(tidy(n) for n in others if tidy(n).lower() != name.lower()))[:3]
     row = average([(vectors[u], 1) for u in uris])
     weight = max(POPULARITY.get(n, 1) for n in names) if key in occupations else POPULARITY.get(key, 1)
-    jobs.append((name, alt, weight, "".join(chr(35 + round(clamp(v) * 50)) for v in row)))
+    code = occupations[uris[0]]["code"]
+    if weight > 1:
+        jobs.append((name, nicknames(others, name), weight, pack(row)))
+        known_codes.add(code[:4])
+    else:
+        obscure.append((code, row))
+
+# --- Fold the obscure jobs into broad ones, unless a job people know already covers them ---
+broad = defaultdict(list)
+label_of = {code: label for label, (codes, _) in BROAD_JOBS.items() for code in codes.split()}
+for code, row in obscure:
+    if code[:4] not in known_codes and code[:3] in label_of:
+        broad[label_of[code[:3]]].append(row)
+
+
+def main_field(row):
+    return max(range(len(CATEGORIES)), key=lambda i: row[i])
+
+
+for label, rows in broad.items():
+    # Leave out the odd ones from another field, or the average gets too vague to guess
+    field = Counter(main_field(row) for row in rows).most_common(1)[0][0]
+    typical = [(row, 1) for row in rows if main_field(row) == field]
+    jobs.append((label, split_names(BROAD_JOBS[label][1]), 5, pack(average(typical))))
 # Not a job, but people will try it. They'd say no to every question (see likelihood in engine.ts too)
 jobs.append(("Unemployed", ["Between jobs", "Job seeker"], 5, "%" * len(questions)))
 jobs.sort()
@@ -318,4 +351,4 @@ lines += [
     "",
 ]
 OUT.write_text("\n".join(lines), encoding="utf-8")
-print(f"{len(occupations)} ESCO jobs -> {len(jobs)} after folding lookalikes, x {len(questions)} questions -> {OUT.name}")
+print(f"{len(occupations)} ESCO jobs -> {len(jobs)} ({len(broad)} of them broad), x {len(questions)} questions -> {OUT.name}")

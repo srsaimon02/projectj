@@ -20,6 +20,10 @@ const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
 // Someone here has this job, so treat it like an everyday one (see POPULARITY in scripts/esco_rules.py)
 const ADDED_JOB_WEIGHT = 16;
+// Skip questions that hardly anyone still in the running would say yes to
+const UNLIKELY = 0.15;
+// "Do you work in healthcare?" and the like
+const FIELD_QUESTIONS = QUESTIONS.flatMap((question, i) => (question.id.startsWith("cat") ? [i] : []));
 // The one entry in the job list that isn't a job
 export const UNEMPLOYED = "Unemployed";
 
@@ -75,6 +79,7 @@ export function bestQuestion(candidates: Candidate[], asked: number[]): number |
       yesSum += yes * Math.log2(yes);
       noSum += no * Math.log2(no);
     }
+    if (yesTotal < UNLIKELY) continue;
     // Entropy after each answer, weighted by how likely that answer is
     const after = yesTotal * Math.log2(yesTotal) - yesSum + noTotal * Math.log2(noTotal) - noSum;
     const gain = before - after;
@@ -94,12 +99,15 @@ export function topCandidate(candidates: Candidate[]): Candidate | null {
 export type Move = { type: "ask"; question: number } | { type: "guess"; guess: Candidate } | { type: "giveUp" };
 
 // Decide what to do next: make a guess if we're sure enough or out of questions, otherwise ask
-export function nextMove(candidates: Candidate[], asked: number[], wrongGuesses: number): Move {
+export function nextMove(candidates: Candidate[], answers: Answer[], wrongGuesses: number): Move {
   const top = topCandidate(candidates);
   if (!top) return { type: "giveUp" };
-  const outOfQuestions = asked.length >= FIRST_GUESS_BY + EXTRA_QUESTIONS * wrongGuesses;
+  const outOfQuestions = answers.length >= FIRST_GUESS_BY + EXTRA_QUESTIONS * wrongGuesses;
   if (top.p >= CONFIDENT || outOfQuestions) return { type: "guess", guess: top };
-  const question = bestQuestion(candidates, asked);
+  // Once someone says yes to a field, stay in it. A wrong guess means that yes may have misled us.
+  const skip = answers.map((a) => a.question);
+  if (wrongGuesses === 0 && answers.some((a) => a.value === 1 && FIELD_QUESTIONS.includes(a.question))) skip.push(...FIELD_QUESTIONS);
+  const question = bestQuestion(candidates, skip);
   return question === null ? { type: "guess", guess: top } : { type: "ask", question };
 }
 
