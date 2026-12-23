@@ -109,6 +109,9 @@ FAMILIES = [
     (r"^(trolley )?bus driver$", "Bus driver"),
 ]
 
+# Official job names to leave out of the game
+REMOVE = {"escort"}
+
 # Friendlier names for official ones
 RENAME = {
     "nurse responsible for general care": "nurse",

@@ -12,7 +12,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from esco_rules import BEST_MATCH, FAMILIES, POPULARITY, RENAME, TOPICS
+from esco_rules import BEST_MATCH, FAMILIES, POPULARITY, REMOVE, RENAME, TOPICS
 
 DB = Path(sys.argv[1])
 ESCO = Path(sys.argv[2])
@@ -254,6 +254,8 @@ for u, o in occupations.items():
 # --- Fold together jobs a player couldn't tell apart ---
 buckets = defaultdict(list)
 for uri, o in occupations.items():
+    if o["name"] in REMOVE:
+        continue
     family = next((label for pattern, label in FAMILIES if re.search(pattern, o["name"], re.I)), None)
     buckets[family or uri].append(uri)
 
