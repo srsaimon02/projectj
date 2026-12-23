@@ -7,6 +7,7 @@
   --paper-muted: #3d4f66;
   --light: #eef3fa;
   --green: #6bd98f;
+  --logo: #5fe0d2; /* "Hopper" in the logo */
   --button: #1b2838;
   --button-line: #41546c;
   --button-edge: #111b28;
@@ -155,7 +156,7 @@ ul {
 }
 
 .is-start .moon {
-  top: 7.4rem;
+  top: 10.8rem;
 }
 
 .lake {
@@ -280,26 +281,20 @@ ul {
 
 .logo {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 1.8rem;
-  text-align: center;
-  font: 800 4.4rem / 1 var(--font-display);
-  letter-spacing: -0.03em;
-  color: #fff9ec;
-  -webkit-text-stroke: 0.1em var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0 0.09em 0 var(--ink);
+  left: 1.6rem;
+  right: 1.6rem;
+  top: 2.4rem;
 }
 
-.logo span {
-  color: #ff7a3d;
+.logo-art {
+  display: block;
+  width: 100%;
 }
 
 .logo-small {
+  position: absolute;
   left: 1.1rem;
   top: 1.1rem;
-  right: auto;
   z-index: 1;
   /* Easier to tap, without moving the words */
   padding: max(0.8rem, 12px);
@@ -307,10 +302,13 @@ ul {
   border: 0;
   border-radius: 0.75rem;
   background: none;
-  font-size: 1.4rem;
-  text-align: left;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
+  font: 800 1.4rem / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: #fff9ec;
+}
+
+.logo-small span {
+  color: var(--logo);
 }
 
 h2 {
@@ -365,15 +363,11 @@ h2 {
 
 @media (min-aspect-ratio: 5/4) {
   .logo {
-    position: relative;
-    top: 0;
-    text-align: left;
-    padding-left: 0.4rem;
-    font-size: 8.25rem;
+    position: static;
+    width: 34rem;
   }
 
   .logo-small {
-    position: absolute;
     left: 2.75rem;
     top: 2.25rem;
     padding: max(0.8rem, 12px);
@@ -760,6 +754,10 @@ button {
 
   .answers {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .logo {
+    width: 25rem;
   }
 
   /* Stay on screen, even when the stage is wider than it */

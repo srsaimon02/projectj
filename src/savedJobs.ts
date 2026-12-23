@@ -10,7 +10,7 @@ export type SavedJob = {
   answers: Record<string, number>;
 };
 
-const STORAGE_KEY = "projectj:saved-jobs";
+const STORAGE_KEY = "job-hopper:saved-jobs";
 const MAX_SAVED = 200;
 
 export async function loadSavedJobs(): Promise<SavedJob[]> {

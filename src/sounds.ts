@@ -9,7 +9,7 @@ type Note = {
   wave?: OscillatorType;
 };
 
-const MUTED_KEY = "projectj:muted";
+const MUTED_KEY = "job-hopper:muted";
 const VOLUME = 0.7;
 
 let audio: AudioContext | undefined;

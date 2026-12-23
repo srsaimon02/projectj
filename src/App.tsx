@@ -3,6 +3,7 @@ import Bubble, { JobName } from "./Bubble";
 import { QUESTIONS, type Job } from "./data/jobs";
 import Frog, { type Mood } from "./Frog";
 import HomeButton from "./HomeButton";
+import Logo from "./Logo";
 import MissedJob from "./MissedJob";
 import { outfitFor } from "./outfitFor";
 import { Confetti, HatPads, Lake, Sky } from "./Scene";
@@ -134,13 +135,6 @@ export default function App() {
     setPhase("playing");
   }
 
-  const logo = (
-    <>
-      {WORDS.name}
-      <span>{WORDS.nameEnd}</span>
-    </>
-  );
-
   return (
     <div className={`game is-${phase}`}>
       <Sky />
@@ -148,9 +142,11 @@ export default function App() {
 
       <main className="stage">
         {phase === "start" ? (
-          <h1 className="logo">{logo}</h1>
+          <h1 className="logo"><Logo /></h1>
         ) : (
-          <button className="logo logo-small" onClick={goHome} title="Home">{logo}</button>
+          <button className="logo-small" onClick={goHome} title="Home">
+            {WORDS.name} <span>{WORDS.nameEnd}</span>
+          </button>
         )}
         <SoundButton />
 
