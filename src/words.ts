@@ -1,9 +1,8 @@
-import { JOBS } from "./data/jobs";
 
 // Everything the game says, apart from the questions (scripts/build_jobs.py) and answers (engine.ts)
 export const WORDS = {
-  name: "project",
-  nameEnd: "j", // the orange part
+  name: "Job",
+  nameEnd: "Hopper", // the orange part
 
   start: {
     hello: "Hi! I am Hop.",
