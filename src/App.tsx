@@ -20,6 +20,7 @@ import {
   rejectGuess,
   startingCandidates,
   topCandidate,
+  UNEMPLOYED,
   type Answer,
   type Candidate,
 } from "./engine";
@@ -184,7 +185,7 @@ export default function App() {
           {guess && (
             <>
               <Bubble key={guess.name} badge={WORDS.guess.count(wrongGuesses + 1, MAX_WRONG_GUESSES)} sure={sure}>
-                <p className="intro">{WORDS.guess.intro}</p>
+                <p className="intro">{(guess.name === UNEMPLOYED ? WORDS.unemployed : WORDS.guess).intro}</p>
                 <JobName name={guess.name} />
                 {guess.alt.length > 0 && (
                   <p className="note">
@@ -204,7 +205,7 @@ export default function App() {
               <Bubble>
                 <p className="intro">{WORDS.won.intro(answers.length)}</p>
                 <JobName name={finalJob.name} />
-                <p className="note">{WORDS.won.outro}</p>
+                <p className="note">{(finalJob.name === UNEMPLOYED ? WORDS.unemployed : WORDS.won).outro}</p>
               </Bubble>
               <div className="end-buttons">
                 <PlayButton label={WORDS.won.again} onClick={startGame} />

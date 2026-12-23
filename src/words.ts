@@ -26,6 +26,10 @@ export const WORDS = {
     outro: "I knew it. Bet you can't stump me on the next one.",
     again: "Play again",
   },
+  unemployed: {
+    intro: "I think you're…",
+    outro: "Good luck out there! And if you were just testing me, nice try.",
+  },
   lost: {
     intro: "You win this one",
     ask: "What's your job?",

@@ -23,7 +23,8 @@ export default function Bubble({ badge, sure, children }: Props) {
 
 // Job names run from "Vet" to "Special educational needs teacher", so long ones get smaller text
 export function JobName({ name }: { name: string }) {
-  const longestWord = Math.max(...name.split(/[\s-]/).map((word) => word.length));
+  // M and W are wide, so they count for more
+  const longestWord = Math.max(...name.split(/[\s-]/).map((word) => word.length + (word.match(/[mw]/gi)?.length ?? 0) * 0.6));
   const scale = name.length > 22 ? 0.52 : name.length > 12 ? 0.7 : 1;
   return (
     <h2 className="job-name" style={{ "--letters": longestWord, "--scale": scale } as CSSProperties}>

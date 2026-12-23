@@ -326,7 +326,7 @@ h2 {
 .job-name {
   --room: calc(100vw - 4.75rem);
   font-weight: 800;
-  font-size: min(3.75rem * var(--scale), var(--room) / (var(--letters) * 0.57));
+  font-size: min(3.75rem * var(--scale), var(--room) / (var(--letters) * 0.6));
   line-height: 1.02;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
@@ -384,7 +384,7 @@ h2 {
 
   .job-name {
     --room: 32rem;
-    font-size: min(6.5rem * var(--scale), var(--room) / (var(--letters) * 0.57));
+    font-size: min(6.5rem * var(--scale), var(--room) / (var(--letters) * 0.6));
   }
 
   .intro,

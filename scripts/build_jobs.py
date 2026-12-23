@@ -287,6 +287,8 @@ for key, uris in buckets.items():
     row = average([(vectors[u], 1) for u in uris])
     weight = max(POPULARITY.get(n, 1) for n in names) if key in occupations else POPULARITY.get(key, 1)
     jobs.append((name, alt, weight, "".join(chr(35 + round(clamp(v) * 50)) for v in row)))
+# Not a job, but people will try it. They'd say no to every question (see likelihood in engine.ts too)
+jobs.append(("Unemployed", ["Between jobs", "Job seeker"], 5, "%" * len(questions)))
 jobs.sort()
 assert len({j[0] for j in jobs}) == len(jobs), [n for n, c in Counter(j[0] for j in jobs).items() if c > 1]
 

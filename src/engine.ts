@@ -20,6 +20,8 @@ const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
 // Someone here has this job, so treat it like an everyday one (see POPULARITY in scripts/esco_rules.py)
 const ADDED_JOB_WEIGHT = 16;
+// The one entry in the job list that isn't a job
+export const UNEMPLOYED = "Unemployed";
 
 function normalise(candidates: Candidate[]): Candidate[] {
   const total = candidates.reduce((sum, c) => sum + c.p, 0);
@@ -34,6 +36,8 @@ export function startingCandidates(addedJobs: Job[] = []): Candidate[] {
 
 // How likely is this answer from someone in this job?
 function likelihood(job: Job, q: number, answer: number): number {
+  // "Don't know" fits every job equally, so someone who keeps saying it probably doesn't have one
+  if (answer === 0.5 && job.name === UNEMPLOYED) return 0.9;
   const yes = job.p[q];
   const fits = answer * yes + (1 - answer) * (1 - yes);
   return MISTAKE_CHANCE + (1 - 2 * MISTAKE_CHANCE) * fits;
