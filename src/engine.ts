@@ -1,4 +1,5 @@
-import { JOBS, type Job } from "./data/jobs";
+import { JOBS, QUESTIONS, type Job } from "./data/jobs";
+import type { SavedJob } from "./savedJobs";
 
 export const ANSWERS = [
   { label: "Yes", value: 1 },
@@ -8,6 +9,7 @@ export const ANSWERS = [
   { label: "No", value: 0 },
 ] as const;
 
+export type Answer = { question: number; value: number };
 export type Candidate = { job: Job; p: number };
 
 // A small chance that any answer is just a mistake, so nothing is ever ruled out for good
@@ -16,6 +18,8 @@ const CONFIDENT = 0.5;
 // First guess by question 25, then 5 more questions after each wrong guess
 const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
+// Someone here has this job, so treat it like an everyday one (see POPULARITY in scripts/esco_rules.py)
+const ADDED_JOB_WEIGHT = 16;
 
 function normalise(candidates: Candidate[]): Candidate[] {
   const total = candidates.reduce((sum, c) => sum + c.p, 0);
@@ -24,8 +28,8 @@ function normalise(candidates: Candidate[]): Candidate[] {
 }
 
 // Everyday jobs start with a higher chance than obscure ones
-export function startingCandidates(): Candidate[] {
-  return normalise(JOBS.map((job) => ({ job, p: job.weight })));
+export function startingCandidates(addedJobs: Job[] = []): Candidate[] {
+  return normalise([...JOBS, ...addedJobs].map((job) => ({ job, p: job.weight })));
 }
 
 // How likely is this answer from someone in this job?
@@ -93,4 +97,35 @@ export function nextMove(candidates: Candidate[], asked: number[], wrongGuesses:
   if (top.p >= CONFIDENT || outOfQuestions) return { type: "guess", guess: top };
   const question = bestQuestion(candidates, asked);
   return question === null ? { type: "guess", guess: top } : { type: "ask", question };
+}
+
+// Turn jobs that players added into jobs we can guess. Jobs already on our list are skipped.
+export function jobsFromPlayers(saved: SavedJob[]): Job[] {
+  const known = new Set(JOBS.map((job) => job.name.toLowerCase()));
+  const added = new Map<string, SavedJob[]>();
+  for (const job of saved) {
+    const key = job.name.toLowerCase();
+    if (!known.has(key)) added.set(key, [...(added.get(key) ?? []), job]);
+  }
+  return [...added.values()].map(learnJob);
+}
+
+function learnJob(saves: SavedJob[]): Job {
+  // Which jobs on our list would give answers like these?
+  let similar = startingCandidates();
+  const average = QUESTIONS.map((question) => {
+    const values = saves.map((s) => s.answers[question.id]).filter((v) => v !== undefined);
+    return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  });
+  average.forEach((value, q) => {
+    if (value !== null) similar = applyAnswer(similar, q, value);
+  });
+
+  // Use the player's own answers, and borrow the rest from those similar jobs
+  const p = average.map((value, q) =>
+    value !== null
+      ? Math.min(0.95, Math.max(0.05, value))
+      : similar.reduce((sum, c) => sum + c.p * c.job.p[q], 0),
+  );
+  return { name: saves[0].name, alt: [], weight: ADDED_JOB_WEIGHT, p };
 }
