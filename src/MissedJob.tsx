@@ -1,5 +1,7 @@
 import { useState } from "react";
+import Bubble, { JobName } from "./Bubble";
 import { cleanJobName, findJob, searchJobs } from "./jobSearch";
+import { WORDS } from "./words";
 
 type Props = {
   onSave: (name: string) => void;
@@ -20,24 +22,26 @@ export default function MissedJob({ onSave, onPlayAgain }: Props) {
   }
 
   if (saved) {
+    const words = saved.isNew ? WORDS.learned : WORDS.alreadyKnew;
     return (
-      <div className="screen" key="saved" role="status">
-        <p className="eyebrow">{saved.isNew ? "New job learned" : "So close"}</p>
-        <h2 className="guess-name saved-name">{saved.name}</h2>
-        <p className="lead">
-          {saved.isNew
-            ? "Thanks! I'll remember it next time you play on this device."
-            : "I know that one, I just didn't spot it."}
-        </p>
-        <button className="btn btn-primary btn-wide" onClick={onPlayAgain}>Play again</button>
-      </div>
+      <>
+        <Bubble key="saved">
+          <p className="intro">{words.intro}</p>
+          <JobName name={saved.name} />
+          <p className="note">{words.outro}</p>
+        </Bubble>
+        <button className="btn btn-main btn-play" onClick={onPlayAgain}>{WORDS.won.again}</button>
+      </>
     );
   }
 
   return (
-    <div className="screen" key="ask">
-      <p className="eyebrow">You win this one</p>
-      <h2>What's your job?</h2>
+    <>
+      <Bubble key="ask">
+        <p className="intro">{WORDS.lost.intro}</p>
+        <h2>{WORDS.lost.ask}</h2>
+        <p className="note">{WORDS.lost.why}</p>
+      </Bubble>
       <form
         className="job-form"
         onSubmit={(e) => {
@@ -46,10 +50,10 @@ export default function MissedJob({ onSave, onPlayAgain }: Props) {
           else if (name) save(name, true);
         }}
       >
+        <label htmlFor="job">{WORDS.lost.label}</label>
         <input
-          className="job-input"
-          aria-label="Your job"
-          placeholder="Type your job"
+          id="job"
+          placeholder={WORDS.lost.placeholder}
           autoComplete="off"
           maxLength={40}
           value={text}
@@ -59,19 +63,19 @@ export default function MissedJob({ onSave, onPlayAgain }: Props) {
           <ul className="suggestions" aria-label="Jobs I know">
             {suggestions.map((s) => (
               <li key={s.job.name}>
-                <button type="button" className="suggestion" onClick={() => save(s.job.name, false)}>
+                <button type="button" onClick={() => save(s.job.name, false)}>
                   {s.job.name}
-                  {s.alsoCalled && <span className="suggestion-alt">{s.alsoCalled}</span>}
+                  {s.alsoCalled && <small>{s.alsoCalled}</small>}
                 </button>
               </li>
             ))}
           </ul>
         )}
         {name && !known && (
-          <button type="submit" className="btn btn-primary">Add "{name}"</button>
+          <button type="submit" className="btn btn-main">{WORDS.lost.add(name)}</button>
         )}
       </form>
-      <button className="btn btn-soft btn-wide" onClick={onPlayAgain}>Skip and play again</button>
-    </div>
+      <button className="btn" onClick={onPlayAgain}>{WORDS.lost.skip}</button>
+    </>
   );
 }

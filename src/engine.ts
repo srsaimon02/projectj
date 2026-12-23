@@ -3,10 +3,10 @@ import type { SavedJob } from "./savedJobs";
 
 export const ANSWERS = [
   { label: "Yes", value: 1 },
-  { label: "Probably", value: 0.75 },
-  { label: "Don't know", value: 0.5 },
-  { label: "Probably not", value: 0.25 },
   { label: "No", value: 0 },
+  { label: "Probably", value: 0.75 },
+  { label: "Probably not", value: 0.25 },
+  { label: "Don't know", value: 0.5 },
 ] as const;
 
 export type Answer = { question: number; value: number };
