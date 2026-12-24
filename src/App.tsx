@@ -10,7 +10,7 @@ import { outfitFor } from "./outfitFor";
 import { Confetti, HatPads, Lake, Sky } from "./Scene";
 import SoundButton from "./SoundButton";
 import { findJob } from "./jobSearch";
-import { loadSavedGames, saveGame, type SavedGame } from "./savedGames";
+import { addGame, loadSavedGames, saveGame, type SavedGame } from "./savedGames";
 import { playSound } from "./sounds";
 import { WORDS } from "./words";
 import {
@@ -22,6 +22,7 @@ import {
   startingCandidates,
   topCandidate,
   UNEMPLOYED,
+  worthLearning,
   type Answer,
   type Candidate,
 } from "./engine";
@@ -94,7 +95,7 @@ export default function App() {
     if (!guess) return;
     if (isRight) {
       playSound("won");
-      learn(guess.name);
+      if (move.type === "guess" && worthLearning(move.guess, wrongGuesses)) learn(guess.name);
       setFinalJob(guess);
       setPhase("won");
       return;
@@ -114,7 +115,7 @@ export default function App() {
       name,
       answers: Object.fromEntries(answers.map((a) => [QUESTIONS[a.question].id, a.value])),
     };
-    setSavedGames([...savedGames, game]);
+    setSavedGames(addGame(savedGames, game));
     saveGame(game).catch(() => {});
     return game;
   }

@@ -23,6 +23,10 @@ const EXTRA_QUESTIONS = 5;
 const ADDED_JOB_WEIGHT = 16;
 // Our own answers in data/jobs.ts count as much as this many players
 const OUR_ANSWER_COUNTS_AS = 4;
+// However many games there are, players can only move our answers this far
+const MAX_SHIFT = 0.3;
+// If the frog was this sure and right first time, the game has nothing to teach it
+const SURE_ENOUGH = 0.8;
 // Skip questions that hardly anyone still in the running would say yes to
 const UNLIKELY = 0.15;
 // "Do you work in healthcare?" and the like
@@ -114,6 +118,10 @@ export function nextMove(candidates: Candidate[], answers: Answer[], wrongGuesse
   return question === null ? { type: "guess", guess: top } : { type: "ask", question };
 }
 
+export function worthLearning(guess: Candidate, wrongGuesses: number): boolean {
+  return wrongGuesses > 0 || guess.p < SURE_ENOUGH;
+}
+
 // Get better from finished games: adjust the jobs on our list, and add the ones players taught us
 export function learnFromGames(games: SavedGame[]): Job[] {
   const byJob = new Map<string, SavedGame[]>();
@@ -139,10 +147,11 @@ const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 function adjustJob(job: Job, games: SavedGame[]): Job {
   const p = job.p.map((ours, q) => {
     const answers = answersTo(QUESTIONS[q].id, games);
-    return (ours * OUR_ANSWER_COUNTS_AS + sum(answers)) / (OUR_ANSWER_COUNTS_AS + answers.length);
+    const mixed = (ours * OUR_ANSWER_COUNTS_AS + sum(answers)) / (OUR_ANSWER_COUNTS_AS + answers.length);
+    return Math.min(ours + MAX_SHIFT, Math.max(ours - MAX_SHIFT, mixed));
   });
-  // Jobs that come up a lot also start with a higher chance
-  return { ...job, weight: job.weight + games.length, p };
+  // Jobs that come up a lot also start with a higher chance, up to double
+  return { ...job, weight: Math.min(job.weight + games.length, job.weight * 2), p };
 }
 
 function newJob(games: SavedGame[]): Job {
