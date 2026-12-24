@@ -10,13 +10,13 @@ import { outfitFor } from "./outfitFor";
 import { Confetti, HatPads, Lake, Sky } from "./Scene";
 import SoundButton from "./SoundButton";
 import { findJob } from "./jobSearch";
-import { loadSavedJobs, saveJob, type SavedJob } from "./savedJobs";
+import { loadSavedGames, saveGame, type SavedGame } from "./savedGames";
 import { playSound } from "./sounds";
 import { WORDS } from "./words";
 import {
   ANSWERS,
   applyAnswer,
-  jobsFromPlayers,
+  learnFromGames,
   nextMove,
   rejectGuess,
   startingCandidates,
@@ -38,13 +38,13 @@ export default function App() {
   const [wrongGuesses, setWrongGuesses] = useState(0);
   // Every move saves the state it came from, so Back can step to it
   const [history, setHistory] = useState<Snapshot[]>([]);
-  const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [savedGames, setSavedGames] = useState<SavedGame[]>([]);
   // The job the frog dresses up for once the game is over
   const [finalJob, setFinalJob] = useState<Job | null>(null);
 
-  // The game still works if saved jobs can't be loaded, it just won't know them
+  // The game still works if saved games can't be loaded, it just won't learn from them
   useEffect(() => {
-    loadSavedJobs().then(setSavedJobs).catch(() => {});
+    loadSavedGames().then(setSavedGames).catch(() => {});
   }, []);
 
   // Checking every question against every job is the slow part, so only redo it after a move
@@ -74,7 +74,7 @@ export default function App() {
 
   function startGame() {
     playSound("start");
-    setCandidates(startingCandidates(jobsFromPlayers(savedJobs)));
+    setCandidates(startingCandidates(learnFromGames(savedGames)));
     setAnswers([]);
     setWrongGuesses(0);
     setHistory([]);
@@ -94,6 +94,7 @@ export default function App() {
     if (!guess) return;
     if (isRight) {
       playSound("won");
+      learn(guess.name);
       setFinalJob(guess);
       setPhase("won");
       return;
@@ -107,15 +108,21 @@ export default function App() {
     if (isLost) setPhase("lost");
   }
 
-  function saveMissedJob(name: string) {
-    playSound("learned");
-    const job = {
+  // Keep this game's answers, so the next guess for this job is a better one
+  function learn(name: string) {
+    const game = {
       name,
       answers: Object.fromEntries(answers.map((a) => [QUESTIONS[a.question].id, a.value])),
     };
-    setSavedJobs([...savedJobs, job]);
-    saveJob(job).catch(() => {});
-    setFinalJob(findJob(name) ?? jobsFromPlayers([job])[0]);
+    setSavedGames([...savedGames, game]);
+    saveGame(game).catch(() => {});
+    return game;
+  }
+
+  function saveMissedJob(name: string) {
+    playSound("learned");
+    const game = learn(name);
+    setFinalJob(findJob(name) ?? learnFromGames([game]).at(-1) ?? null);
     setPhase("learned");
   }
 

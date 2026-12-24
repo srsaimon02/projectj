@@ -5,7 +5,7 @@ A browser game that guesses your job. Answer a few questions and a frog in a tie
 - Knows about 400 jobs and 143 questions
 - Works with touch, mouse or keyboard, on phones and computers
 - No AI, no ads, no tracking and no account
-- If it can't guess your job, you can teach it. New jobs are saved on your own device.
+- Learns as you play. It remembers the answers from every finished game, and you can teach it jobs it doesn't know. This is all saved on your own device.
 
 ## How it works
 
@@ -15,6 +15,7 @@ Every job has a chance of "yes" for every question. For example, almost every ch
 2. After each answer, jobs that fit it move up and jobs that don't move down (naive Bayes). One wrong answer doesn't rule a job out.
 3. The next question is the one expected to narrow the list down the most (information gain).
 4. The frog guesses once it is at least 50% sure, or after 25 questions. It gets five guesses, with up to five more questions after each wrong one.
+5. Once it knows your job, that job's chances move towards your answers. The first few games make the biggest difference.
 
 This all lives in [`src/engine.ts`](src/engine.ts).
 
@@ -36,7 +37,7 @@ npm run dev
 | `src/Logo.tsx` | The logo |
 | `src/Frog.tsx`, `src/outfits.tsx` | The frog and its outfits |
 | `src/sounds.ts` | Sound effects, made in code |
-| `src/savedJobs.ts` | Saves the jobs players add |
+| `src/savedGames.ts` | Saves finished games to learn from |
 | `src/data/jobs.ts` | The job list, one job per line |
 | `src/data/questions.ts` | The questions |
 

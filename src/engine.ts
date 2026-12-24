@@ -1,6 +1,6 @@
 import { JOBS, type Job } from "./data/jobs";
 import { QUESTIONS } from "./data/questions";
-import type { SavedJob } from "./savedJobs";
+import type { SavedGame } from "./savedGames";
 
 export const ANSWERS = [
   { label: "Yes", value: 1 },
@@ -21,6 +21,8 @@ const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
 // Someone here has this job, so treat it like an everyday one (see data/jobs.ts)
 const ADDED_JOB_WEIGHT = 16;
+// Our own answers in data/jobs.ts count as much as this many players
+const OUR_ANSWER_COUNTS_AS = 4;
 // Skip questions that hardly anyone still in the running would say yes to
 const UNLIKELY = 0.15;
 // "Do you work in healthcare?" and the like
@@ -35,8 +37,8 @@ function normalise(candidates: Candidate[]): Candidate[] {
 }
 
 // Everyday jobs start with a higher chance than obscure ones
-export function startingCandidates(addedJobs: Job[] = []): Candidate[] {
-  return normalise([...JOBS, ...addedJobs].map((job) => ({ job, p: job.weight })));
+export function startingCandidates(jobs: Job[] = JOBS): Candidate[] {
+  return normalise(jobs.map((job) => ({ job, p: job.weight })));
 }
 
 // How likely is this answer from someone in this job?
@@ -112,23 +114,43 @@ export function nextMove(candidates: Candidate[], answers: Answer[], wrongGuesse
   return question === null ? { type: "guess", guess: top } : { type: "ask", question };
 }
 
-// Turn jobs that players added into jobs we can guess. Jobs already on our list are skipped.
-export function jobsFromPlayers(saved: SavedJob[]): Job[] {
-  const known = new Set(JOBS.map((job) => job.name.toLowerCase()));
-  const added = new Map<string, SavedJob[]>();
-  for (const job of saved) {
-    const key = job.name.toLowerCase();
-    if (!known.has(key)) added.set(key, [...(added.get(key) ?? []), job]);
+// Get better from finished games: adjust the jobs on our list, and add the ones players taught us
+export function learnFromGames(games: SavedGame[]): Job[] {
+  const byJob = new Map<string, SavedGame[]>();
+  for (const game of games) {
+    const key = game.name.toLowerCase();
+    byJob.set(key, [...(byJob.get(key) ?? []), game]);
   }
-  return [...added.values()].map(learnJob);
+  const known = JOBS.map((job) => {
+    const played = byJob.get(job.name.toLowerCase());
+    byJob.delete(job.name.toLowerCase());
+    // People who get "Unemployed" are often just clicking around, so don't learn from them
+    return played && job.name !== UNEMPLOYED ? adjustJob(job, played) : job;
+  });
+  return [...known, ...[...byJob.values()].map(newJob)];
 }
 
-function learnJob(saves: SavedJob[]): Job {
+const answersTo = (id: string, games: SavedGame[]) =>
+  games.map((game) => game.answers[id]).filter((answer) => typeof answer === "number");
+
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+
+// Mix the players' answers with ours. The more games there are, the more the players count.
+function adjustJob(job: Job, games: SavedGame[]): Job {
+  const p = job.p.map((ours, q) => {
+    const answers = answersTo(QUESTIONS[q].id, games);
+    return (ours * OUR_ANSWER_COUNTS_AS + sum(answers)) / (OUR_ANSWER_COUNTS_AS + answers.length);
+  });
+  // Jobs that come up a lot also start with a higher chance
+  return { ...job, weight: job.weight + games.length, p };
+}
+
+function newJob(games: SavedGame[]): Job {
   // Which jobs on our list would give answers like these?
   let similar = startingCandidates();
   const average = QUESTIONS.map((question) => {
-    const values = saves.map((s) => s.answers[question.id]).filter((v) => v !== undefined);
-    return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    const answers = answersTo(question.id, games);
+    return answers.length > 0 ? sum(answers) / answers.length : null;
   });
   average.forEach((value, q) => {
     if (value !== null) similar = applyAnswer(similar, q, value);
@@ -138,7 +160,7 @@ function learnJob(saves: SavedJob[]): Job {
   const p = average.map((value, q) =>
     value !== null
       ? Math.min(0.95, Math.max(0.05, value))
-      : similar.reduce((sum, c) => sum + c.p * c.job.p[q], 0),
+      : sum(similar.map((c) => c.p * c.job.p[q])),
   );
-  return { name: saves[0].name, alt: [], weight: ADDED_JOB_WEIGHT, p };
+  return { name: games[0].name, alt: [], weight: ADDED_JOB_WEIGHT, p };
 }
