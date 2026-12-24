@@ -5,7 +5,7 @@ A browser game that guesses your job. Answer a few questions and a frog in a tie
 - Knows about 400 jobs and 143 questions
 - Works with touch, mouse or keyboard, on phones and computers
 - No AI, no ads, no tracking and no account
-- Learns as you play. It remembers the answers from every finished game, and you can teach it jobs it doesn't know. This is all saved on your own device.
+- Learns as you play. It remembers the answers from finished games, and you can teach it jobs it doesn't know. This is all saved on your own device.
 
 ## How it works
 
@@ -15,9 +15,16 @@ Every job has a chance of "yes" for every question. For example, almost every ch
 2. After each answer, jobs that fit it move up and jobs that don't move down (naive Bayes). One wrong answer doesn't rule a job out.
 3. The next question is the one expected to narrow the list down the most (information gain).
 4. The frog guesses once it is at least 50% sure, or after 25 questions. It gets five guesses, with up to five more questions after each wrong one.
-5. Once it knows your job, that job's chances move towards your answers. The first few games make the biggest difference.
 
 This all lives in [`src/engine.ts`](src/engine.ts).
+
+## How it learns
+
+- **Jobs:** once the frog knows your job, that job's chances move towards your answers. Our own answers count as eight players, so it takes a pattern to change its mind.
+- **Questions:** it counts how often each question gets "Don't know", and asks the confusing ones less.
+- **Trolls:** only your latest three games for a job count, and a few games can only move an answer so far.
+
+This lives in [`src/learning.ts`](src/learning.ts), and the games are kept by [`src/savedGames.ts`](src/savedGames.ts).
 
 ## Run it yourself
 
@@ -33,6 +40,7 @@ npm run dev
 | File | What it does |
 | --- | --- |
 | `src/engine.ts` | Picks questions and guesses |
+| `src/learning.ts` | Learns from finished games |
 | `src/words.ts` | Everything the game says |
 | `src/Logo.tsx` | The logo |
 | `src/Frog.tsx`, `src/outfits.tsx` | The frog and its outfits |

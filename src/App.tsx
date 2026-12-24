@@ -10,19 +10,18 @@ import { outfitFor } from "./outfitFor";
 import { Confetti, HatPads, Lake, Sky } from "./Scene";
 import SoundButton from "./SoundButton";
 import { findJob } from "./jobSearch";
+import { learnFromGames, worthLearning } from "./learning";
 import { addGame, loadSavedGames, saveGame, type SavedGame } from "./savedGames";
 import { playSound } from "./sounds";
 import { WORDS } from "./words";
 import {
   ANSWERS,
   applyAnswer,
-  learnFromGames,
   nextMove,
   rejectGuess,
   startingCandidates,
   topCandidate,
   UNEMPLOYED,
-  worthLearning,
   type Answer,
   type Candidate,
 } from "./engine";
@@ -48,10 +47,13 @@ export default function App() {
     loadSavedGames().then(setSavedGames).catch(() => {});
   }, []);
 
+  // Everything the frog knows, including what finished games have taught it
+  const knowledge = useMemo(() => learnFromGames(savedGames), [savedGames]);
+
   // Checking every question against every job is the slow part, so only redo it after a move
   const move = useMemo(
-    () => nextMove(candidates, answers, wrongGuesses),
-    [candidates, answers, wrongGuesses],
+    () => nextMove(candidates, answers, wrongGuesses, knowledge.dontKnow),
+    [candidates, answers, wrongGuesses, knowledge],
   );
   const guess = phase === "playing" && move.type === "guess" ? move.guess.job : null;
   const question = phase === "playing" && move.type === "ask" ? move.question : null;
@@ -75,7 +77,7 @@ export default function App() {
 
   function startGame() {
     playSound("start");
-    setCandidates(startingCandidates(learnFromGames(savedGames)));
+    setCandidates(startingCandidates(knowledge.jobs));
     setAnswers([]);
     setWrongGuesses(0);
     setHistory([]);
@@ -123,7 +125,7 @@ export default function App() {
   function saveMissedJob(name: string) {
     playSound("learned");
     const game = learn(name);
-    setFinalJob(findJob(name) ?? learnFromGames([game]).at(-1) ?? null);
+    setFinalJob(findJob(name) ?? learnFromGames([game]).jobs.at(-1) ?? null);
     setPhase("learned");
   }
 

@@ -1,6 +1,7 @@
 // Finished games, which the frog learns from. This is the only file that knows about storage.
 // Right now they stay on the player's own device. To learn from everyone, replace the two
-// functions at the bottom with calls to a server; nothing else has to change.
+// functions at the bottom with calls to a server; nothing else has to change. Once there are
+// thousands of games, run learnFromGames() on the server too and send players only the result.
 //
 // If you do, have someone check new job names before loadSavedGames returns them to everyone,
 // and apply MAX_PER_JOB to each player on the server too, because browsers can be tricked.
