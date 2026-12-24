@@ -6,7 +6,7 @@
 
 export type SavedJob = {
   name: string;
-  // Question id from data/jobs.ts -> answer, from 1 (Yes) to 0 (No)
+  // Question id from data/questions.ts -> answer, from 1 (Yes) to 0 (No)
   answers: Record<string, number>;
 };
 

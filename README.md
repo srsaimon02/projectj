@@ -2,7 +2,7 @@
 
 A browser game that guesses your job. Answer a few questions and a frog in a tie works out what you do.
 
-- Knows about 400 jobs, from everyday ones to broad ones like "Machine operator", and 158 questions
+- Knows about 400 jobs and 143 questions
 - Works with touch, mouse or keyboard, on phones and computers
 - No AI, no ads, no tracking and no account
 - If it can't guess your job, you can teach it. New jobs are saved on your own device.
@@ -37,12 +37,21 @@ npm run dev
 | `src/Frog.tsx`, `src/outfits.tsx` | The frog and its outfits |
 | `src/sounds.ts` | Sound effects, made in code |
 | `src/savedJobs.ts` | Saves the jobs players add |
-| `src/data/jobs.ts` | The job list, made by `scripts/build_jobs.py` |
+| `src/data/jobs.ts` | The job list, one job per line |
+| `src/data/questions.ts` | The questions |
+
+## Add or change a job
+
+Each job is one line in `src/data/jobs.ts`: its name, its nicknames, and the questions it says yes to.
+
+```
+Beekeeper | Honey maker | animals food+ safetyGear selfEmployed+
+```
+
+`+` means probably, `?` means sometimes, and `-` in front means no. A `*` before the name marks an everyday job.
 
 Built with React, TypeScript and Vite.
 
 ## Credits
 
-- Job ratings from [O*NET 31.1](https://www.onetcenter.org/) by the U.S. Department of Labor, Employment and Training Administration, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and changed for this game. O*NET is a trademark of USDOL/ETA.
-- This game uses the [ESCO](https://esco.ec.europa.eu/) classification of the European Commission.
 - Fonts: Bricolage Grotesque and Figtree (SIL Open Font License).

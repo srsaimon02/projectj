@@ -347,20 +347,6 @@ h2 {
   color: var(--paper-muted);
 }
 
-.credit {
-  position: relative;
-  max-width: 27rem;
-  padding: 0 1rem 1rem;
-  text-align: center;
-  font-size: max(11px, 0.75rem);
-  line-height: 1.45;
-  color: #b9cfdb;
-}
-
-.credit a {
-  color: var(--light);
-}
-
 @media (min-aspect-ratio: 5/4) {
   .logo {
     position: static;
@@ -390,14 +376,6 @@ h2 {
   .intro,
   .note {
     font-size: max(14px, 1.3rem);
-  }
-
-  .credit {
-    position: absolute;
-    bottom: 0.7rem;
-    max-width: none;
-    padding: 0 1rem;
-    font-size: max(10px, 0.8rem);
   }
 }
 

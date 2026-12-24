@@ -1,4 +1,5 @@
-import { JOBS, QUESTIONS, type Job } from "./data/jobs";
+import { JOBS, type Job } from "./data/jobs";
+import { QUESTIONS } from "./data/questions";
 import type { SavedJob } from "./savedJobs";
 
 export const ANSWERS = [
@@ -18,7 +19,7 @@ const CONFIDENT = 0.5;
 // First guess by question 25, then 5 more questions after each wrong guess
 const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
-// Someone here has this job, so treat it like an everyday one (see POPULARITY in scripts/esco_rules.py)
+// Someone here has this job, so treat it like an everyday one (see data/jobs.ts)
 const ADDED_JOB_WEIGHT = 16;
 // Skip questions that hardly anyone still in the running would say yes to
 const UNLIKELY = 0.15;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Bubble, { JobName } from "./Bubble";
-import { QUESTIONS, type Job } from "./data/jobs";
+import type { Job } from "./data/jobs";
+import { QUESTIONS } from "./data/questions";
 import Frog, { type Mood } from "./Frog";
 import HomeButton from "./HomeButton";
 import Logo from "./Logo";
@@ -228,12 +229,6 @@ export default function App() {
 
         {phase === "start" && <HatPads />}
       </main>
-
-      {phase === "start" && (
-        <footer className="credit">
-          Job data from <a href="https://www.onetcenter.org/" target="_blank" rel="noreferrer">O*NET 31.1</a>, U.S. Department of Labor (CC BY 4.0). This game uses the <a href="https://esco.ec.europa.eu/" target="_blank" rel="noreferrer">ESCO</a> classification of the European Commission.
-        </footer>
-      )}
     </div>
   );
 }
