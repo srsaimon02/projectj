@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Bubble, { JobName } from "./Bubble";
-import { QUESTIONS, type Job } from "./data/jobs";
+import type { Job } from "./data/jobs";
+import { QUESTIONS } from "./data/questions";
 import Frog, { type Mood } from "./Frog";
 import HomeButton from "./HomeButton";
 import Logo from "./Logo";
@@ -9,13 +10,13 @@ import { outfitFor } from "./outfitFor";
 import { Confetti, HatPads, Lake, Sky } from "./Scene";
 import SoundButton from "./SoundButton";
 import { findJob } from "./jobSearch";
-import { loadSavedJobs, saveJob, type SavedJob } from "./savedJobs";
+import { learnFromGames, worthLearning } from "./learning";
+import { addGame, loadSavedGames, saveGame, type SavedGame } from "./savedGames";
 import { playSound } from "./sounds";
 import { WORDS } from "./words";
 import {
   ANSWERS,
   applyAnswer,
-  jobsFromPlayers,
   nextMove,
   rejectGuess,
   startingCandidates,
@@ -37,19 +38,22 @@ export default function App() {
   const [wrongGuesses, setWrongGuesses] = useState(0);
   // Every move saves the state it came from, so Back can step to it
   const [history, setHistory] = useState<Snapshot[]>([]);
-  const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [savedGames, setSavedGames] = useState<SavedGame[]>([]);
   // The job the frog dresses up for once the game is over
   const [finalJob, setFinalJob] = useState<Job | null>(null);
 
-  // The game still works if saved jobs can't be loaded, it just won't know them
+  // The game still works if saved games can't be loaded, it just won't learn from them
   useEffect(() => {
-    loadSavedJobs().then(setSavedJobs).catch(() => {});
+    loadSavedGames().then(setSavedGames).catch(() => {});
   }, []);
+
+  // Everything the frog knows, including what finished games have taught it
+  const knowledge = useMemo(() => learnFromGames(savedGames), [savedGames]);
 
   // Checking every question against every job is the slow part, so only redo it after a move
   const move = useMemo(
-    () => nextMove(candidates, answers, wrongGuesses),
-    [candidates, answers, wrongGuesses],
+    () => nextMove(candidates, answers, wrongGuesses, knowledge.dontKnow),
+    [candidates, answers, wrongGuesses, knowledge],
   );
   const guess = phase === "playing" && move.type === "guess" ? move.guess.job : null;
   const question = phase === "playing" && move.type === "ask" ? move.question : null;
@@ -73,7 +77,7 @@ export default function App() {
 
   function startGame() {
     playSound("start");
-    setCandidates(startingCandidates(jobsFromPlayers(savedJobs)));
+    setCandidates(startingCandidates(knowledge.jobs));
     setAnswers([]);
     setWrongGuesses(0);
     setHistory([]);
@@ -93,6 +97,7 @@ export default function App() {
     if (!guess) return;
     if (isRight) {
       playSound("won");
+      if (move.type === "guess" && worthLearning(move.guess, wrongGuesses)) learn(guess.name);
       setFinalJob(guess);
       setPhase("won");
       return;
@@ -106,15 +111,21 @@ export default function App() {
     if (isLost) setPhase("lost");
   }
 
-  function saveMissedJob(name: string) {
-    playSound("learned");
-    const job = {
+  // Keep this game's answers, so the next guess for this job is a better one
+  function learn(name: string) {
+    const game = {
       name,
       answers: Object.fromEntries(answers.map((a) => [QUESTIONS[a.question].id, a.value])),
     };
-    setSavedJobs([...savedJobs, job]);
-    saveJob(job).catch(() => {});
-    setFinalJob(findJob(name) ?? jobsFromPlayers([job])[0]);
+    setSavedGames(addGame(savedGames, game));
+    saveGame(game).catch(() => {});
+    return game;
+  }
+
+  function saveMissedJob(name: string) {
+    playSound("learned");
+    const game = learn(name);
+    setFinalJob(findJob(name) ?? learnFromGames([game]).jobs.at(-1) ?? null);
     setPhase("learned");
   }
 
@@ -228,12 +239,6 @@ export default function App() {
 
         {phase === "start" && <HatPads />}
       </main>
-
-      {phase === "start" && (
-        <footer className="credit">
-          Job data from <a href="https://www.onetcenter.org/" target="_blank" rel="noreferrer">O*NET 31.1</a>, U.S. Department of Labor (CC BY 4.0). This game uses the <a href="https://esco.ec.europa.eu/" target="_blank" rel="noreferrer">ESCO</a> classification of the European Commission.
-        </footer>
-      )}
     </div>
   );
 }

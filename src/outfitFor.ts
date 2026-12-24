@@ -1,10 +1,11 @@
-import { QUESTIONS, type Job } from "./data/jobs";
+import type { Job } from "./data/jobs";
+import { QUESTIONS } from "./data/questions";
 import type { Outfit } from "./outfits";
 
 type Rule = { outfit: Outfit; title?: RegExp; yesTo?: string };
 
 // The first rule that fits wins. title is checked against the job's name, and yesTo is a question
-// id from data/jobs.ts that someone in the job would say yes to. A rule with both needs both.
+// id from data/questions.ts that someone in the job would say yes to. A rule with both needs both.
 const RULES: Rule[] = [
   // Jobs with a uniform of their own
   { outfit: "astronaut", title: /astronaut/i },
@@ -21,7 +22,7 @@ const RULES: Rule[] = [
   { outfit: "programmer", title: /\b(call centre|help ?desk|customer service|live chat|telephone)\b/i },
   { outfit: "carer", title: /\b(care|carer|childcare|nanny|psycholog\w*|psychotherapist|counsellor|social worker|babysitter|companion|midwife)\b/i },
   { outfit: "farmer", title: /\b(gardener|horticultur\w*|farm\w*|tree surgeon|zookeeper|groom|beekeeper|vineyard|horse|animal|dog)\b/i },
-  { outfit: "builder", title: /\b(builder|surveyor)\b/i },
+  { outfit: "builder", title: /\b(builder|surveyor|site manager)\b/i },
   { outfit: "shopkeeper", title: /\bflorist\b/i },
   { outfit: "artist", title: /\b(video|photo\w*|art director)\b/i },
   { outfit: "suit", title: /\b(manager|director|head|priest|monk|chaplain|missionary|imam|legal assistant|economist|town planner|private detective|bodyguard|bouncer|politician|minister|architect|writer|journalist|reporter|editor|translator|interpreter|author|speechwriter)\b/i },
@@ -30,17 +31,16 @@ const RULES: Rule[] = [
   { outfit: "police", title: /\b(police|detective|security guard)\b/i },
   { outfit: "programmer", title: /\b(software|programmer|web developer)\b/i },
 
-  // Broad jobs that cover several fields
-  { outfit: "medic", title: /^healthcare assistant$/i },
-  { outfit: "builder", title: /^(construction worker|site or factory supervisor|shelf stacker)$/i },
-  { outfit: "mechanic", title: /^engineering technician$/i },
-  { outfit: "scientist", title: /^quality inspector$/i },
-  { outfit: "teacher", title: /^trainer or education adviser$/i },
-  { outfit: "chef", title: /^food maker$/i },
-  { outfit: "stylist", title: /^clothes maker$/i },
-  { outfit: "artist", title: /^printer$/i },
-  { outfit: "shopkeeper", title: /^fast food or petrol/i },
-  { outfit: "cleaner", title: /^(housekeeper or caretaker|laundry worker)$/i },
+  // Jobs whose field would give them the wrong outfit
+  { outfit: "scientist", title: /^(forensic scientist|quality inspector)$/i },
+  { outfit: "builder", title: /^shelf stacker$/i },
+  { outfit: "mechanic", title: /^solar panel installer$/i },
+  { outfit: "chef", title: /^(chocolate or sweet maker|food factory worker)$/i },
+  { outfit: "stylist", title: /^(clothes factory worker|hat maker)$/i },
+  { outfit: "artist", title: /^(printer|woodworker|toymaker|instrument maker|taxidermist)$/i },
+  { outfit: "coach", title: /^mountain guide$/i },
+  { outfit: "programmer", title: /^esports player$/i },
+  { outfit: "suit", title: /^newsreader$/i },
 
   // Everyone else goes by the field they work in
   { outfit: "medic", yesTo: "catHealth" },

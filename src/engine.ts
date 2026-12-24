@@ -1,5 +1,5 @@
-import { JOBS, QUESTIONS, type Job } from "./data/jobs";
-import type { SavedJob } from "./savedJobs";
+import { JOBS, type Job } from "./data/jobs";
+import { QUESTIONS } from "./data/questions";
 
 export const ANSWERS = [
   { label: "Yes", value: 1 },
@@ -18,8 +18,6 @@ const CONFIDENT = 0.5;
 // First guess by question 25, then 5 more questions after each wrong guess
 const FIRST_GUESS_BY = 25;
 const EXTRA_QUESTIONS = 5;
-// Someone here has this job, so treat it like an everyday one (see POPULARITY in scripts/esco_rules.py)
-const ADDED_JOB_WEIGHT = 16;
 // Skip questions that hardly anyone still in the running would say yes to
 const UNLIKELY = 0.15;
 // "Do you work in healthcare?" and the like
@@ -34,8 +32,8 @@ function normalise(candidates: Candidate[]): Candidate[] {
 }
 
 // Everyday jobs start with a higher chance than obscure ones
-export function startingCandidates(addedJobs: Job[] = []): Candidate[] {
-  return normalise([...JOBS, ...addedJobs].map((job) => ({ job, p: job.weight })));
+export function startingCandidates(jobs: Job[] = JOBS): Candidate[] {
+  return normalise(jobs.map((job) => ({ job, p: job.weight })));
 }
 
 // How likely is this answer from someone in this job?
@@ -56,33 +54,55 @@ export function rejectGuess(candidates: Candidate[], name: string): Candidate[] 
   return normalise(candidates.map((c) => (c.job.name === name ? { ...c, p: 0 } : c)));
 }
 
+// The chance of a Yes to every question from someone in this job. bestQuestion needs these for every
+// job, every turn, so work them out once per job.
+type Chances = { yes: Float64Array; logYes: Float64Array; logNo: Float64Array };
+const chancesByJob = new WeakMap<Job, Chances>();
+
+function chancesFor(job: Job): Chances {
+  let chances = chancesByJob.get(job);
+  if (!chances) {
+    const yes = Float64Array.from(job.p, (_, q) => likelihood(job, q, 1));
+    chances = { yes, logYes: yes.map(Math.log2), logNo: yes.map((p) => Math.log2(1 - p)) };
+    chancesByJob.set(job, chances);
+  }
+  return chances;
+}
+
 // Information gain: pick the question whose answer should leave us least unsure.
 // "Unsure" is entropy: 0 = certain, higher = the chances are more spread out.
-export function bestQuestion(candidates: Candidate[], asked: number[]): number | null {
+// dontKnow[q] is how often people answer "Don't know" to question q.
+export function bestQuestion(candidates: Candidate[], asked: number[], dontKnow: number[]): number | null {
   const alive = candidates.filter((c) => c.p > 1e-5);
   if (alive.length === 0) return null;
-  const before = -alive.reduce((sum, c) => sum + c.p * Math.log2(c.p), 0);
+  const count = QUESTIONS.length;
+  const yesTotal = new Float64Array(count);
+  const yesSum = new Float64Array(count);
+  const noSum = new Float64Array(count);
+  let total = 0;
+  let before = 0;
+  for (const c of alive) {
+    const { yes, logYes, logNo } = chancesFor(c.job);
+    const logP = Math.log2(c.p);
+    total += c.p;
+    before -= c.p * logP;
+    for (let q = 0; q < count; q++) {
+      const saysYes = c.p * yes[q];
+      yesTotal[q] += saysYes;
+      yesSum[q] += saysYes * (logP + logYes[q]);
+      noSum[q] += (c.p - saysYes) * (logP + logNo[q]);
+    }
+  }
 
   let best: number | null = null;
   let bestGain = 0.01;
-  for (let q = 0; q < alive[0].job.p.length; q++) {
-    if (asked.includes(q)) continue;
-    let yesTotal = 0;
-    let noTotal = 0;
-    let yesSum = 0;
-    let noSum = 0;
-    for (const c of alive) {
-      const yes = c.p * likelihood(c.job, q, 1);
-      const no = c.p - yes;
-      yesTotal += yes;
-      noTotal += no;
-      yesSum += yes * Math.log2(yes);
-      noSum += no * Math.log2(no);
-    }
-    if (yesTotal < UNLIKELY) continue;
+  for (let q = 0; q < count; q++) {
+    if (asked.includes(q) || yesTotal[q] < UNLIKELY) continue;
+    const noTotal = total - yesTotal[q];
     // Entropy after each answer, weighted by how likely that answer is
-    const after = yesTotal * Math.log2(yesTotal) - yesSum + noTotal * Math.log2(noTotal) - noSum;
-    const gain = before - after;
+    const after = yesTotal[q] * Math.log2(yesTotal[q]) - yesSum[q] + noTotal * Math.log2(noTotal) - noSum[q];
+    // "Don't know" tells us nothing, so a question that often gets it is worth less
+    const gain = (before - after) * (1 - dontKnow[q]);
     if (gain > bestGain) {
       best = q;
       bestGain = gain;
@@ -99,7 +119,7 @@ export function topCandidate(candidates: Candidate[]): Candidate | null {
 export type Move = { type: "ask"; question: number } | { type: "guess"; guess: Candidate } | { type: "giveUp" };
 
 // Decide what to do next: make a guess if we're sure enough or out of questions, otherwise ask
-export function nextMove(candidates: Candidate[], answers: Answer[], wrongGuesses: number): Move {
+export function nextMove(candidates: Candidate[], answers: Answer[], wrongGuesses: number, dontKnow: number[]): Move {
   const top = topCandidate(candidates);
   if (!top) return { type: "giveUp" };
   const outOfQuestions = answers.length >= FIRST_GUESS_BY + EXTRA_QUESTIONS * wrongGuesses;
@@ -107,37 +127,6 @@ export function nextMove(candidates: Candidate[], answers: Answer[], wrongGuesse
   // Once someone says yes to a field, stay in it. A wrong guess means that yes may have misled us.
   const skip = answers.map((a) => a.question);
   if (wrongGuesses === 0 && answers.some((a) => a.value === 1 && FIELD_QUESTIONS.includes(a.question))) skip.push(...FIELD_QUESTIONS);
-  const question = bestQuestion(candidates, skip);
+  const question = bestQuestion(candidates, skip, dontKnow);
   return question === null ? { type: "guess", guess: top } : { type: "ask", question };
-}
-
-// Turn jobs that players added into jobs we can guess. Jobs already on our list are skipped.
-export function jobsFromPlayers(saved: SavedJob[]): Job[] {
-  const known = new Set(JOBS.map((job) => job.name.toLowerCase()));
-  const added = new Map<string, SavedJob[]>();
-  for (const job of saved) {
-    const key = job.name.toLowerCase();
-    if (!known.has(key)) added.set(key, [...(added.get(key) ?? []), job]);
-  }
-  return [...added.values()].map(learnJob);
-}
-
-function learnJob(saves: SavedJob[]): Job {
-  // Which jobs on our list would give answers like these?
-  let similar = startingCandidates();
-  const average = QUESTIONS.map((question) => {
-    const values = saves.map((s) => s.answers[question.id]).filter((v) => v !== undefined);
-    return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
-  });
-  average.forEach((value, q) => {
-    if (value !== null) similar = applyAnswer(similar, q, value);
-  });
-
-  // Use the player's own answers, and borrow the rest from those similar jobs
-  const p = average.map((value, q) =>
-    value !== null
-      ? Math.min(0.95, Math.max(0.05, value))
-      : similar.reduce((sum, c) => sum + c.p * c.job.p[q], 0),
-  );
-  return { name: saves[0].name, alt: [], weight: ADDED_JOB_WEIGHT, p };
 }

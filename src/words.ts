@@ -1,5 +1,5 @@
 
-// Everything the game says, apart from the questions (scripts/build_jobs.py) and answers (engine.ts)
+// Everything the game says, apart from the questions (data/questions.ts) and answers (engine.ts)
 export const WORDS = {
   name: "Job",
   nameEnd: "Hopper", // the orange part
